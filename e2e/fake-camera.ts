@@ -1,31 +1,29 @@
 import type { Page } from "@playwright/test";
-import * as zxing from "@zxing/library";
+import { qrRows } from "./qr";
 
 export interface FakeCameraOptions {
-  /** Text inside the QR code the camera sees. */
-  text?: string;
+  /** Texts of the QR codes in view. An empty list shows a blank wall. */
+  codes?: string[];
+  /** Scribble over the middle of the code, so it is found but can't be read. */
+  damaged?: boolean;
   cameras?: { deviceId: string; label: string }[];
   /** Error names thrown by successive camera requests. After the last one, the camera works. */
   failures?: string[];
   /** Keep throwing the last failure instead of recovering. */
   alwaysFail?: boolean;
+  /** How long the camera takes to start, in milliseconds. */
+  startDelay?: number;
 }
 
-/** One string per row, "1" for a dark square. */
-function qrRows(text: string): string[] {
-  const matrix = new zxing.QRCodeWriter().encode(text, zxing.BarcodeFormat.QR_CODE, 0, 0, new Map());
-  return Array.from({ length: matrix.getHeight() }, (_, y) =>
-    Array.from({ length: matrix.getWidth() }, (_, x) => (matrix.get(x, y) ? "1" : "0")).join(""),
-  );
-}
-
-/** Replaces the browser's camera with a drawing of a QR code. Call before opening the page. */
+/** Replaces the browser's camera with a drawing of QR codes. Call before opening the page. */
 export async function fakeCamera(page: Page, options: FakeCameraOptions = {}): Promise<void> {
   const settings = {
-    rows: qrRows(options.text ?? "https://example.com/hello"),
+    codes: await Promise.all((options.codes ?? ["https://example.com/hello"]).map(qrRows)),
+    damaged: options.damaged ?? false,
     cameras: options.cameras ?? [{ deviceId: "cam-1", label: "Test camera" }],
     failures: options.failures ?? [],
     alwaysFail: options.alwaysFail ?? false,
+    startDelay: options.startDelay ?? 0,
   };
 
   await page.addInitScript((s) => {
@@ -36,22 +34,31 @@ export async function fakeCamera(page: Page, options: FakeCameraOptions = {}): P
     const openCamera = async (constraints?: MediaStreamConstraints): Promise<MediaStream> => {
       const failure = s.failures[s.alwaysFail ? Math.min(requests.length, s.failures.length - 1) : requests.length];
       requests.push(constraints ?? {});
+      if (s.startDelay) await new Promise((done) => setTimeout(done, s.startDelay));
       if (failure) throw new DOMException("Simulated camera failure", failure);
 
       const canvas = document.createElement("canvas");
       canvas.width = 640;
       canvas.height = 480;
       const context = canvas.getContext("2d")!;
-      const cell = Math.floor(440 / s.rows.length);
       const draw = () => {
         context.fillStyle = "#fff";
         context.fillRect(0, 0, 640, 480);
         context.fillStyle = "#000";
-        s.rows.forEach((row, y) =>
-          [...row].forEach((dark, x) => {
-            if (dark === "1") context.fillRect(100 + x * cell, 20 + y * cell, cell, cell);
-          }),
-        );
+        const space = 640 / Math.max(1, s.codes.length);
+        s.codes.forEach((rows, index) => {
+          const cell = Math.floor(Math.min(space - 60, 420) / rows.length);
+          const left = space * index + (space - cell * rows.length) / 2;
+          rows.forEach((row, y) =>
+            [...row].forEach((dark, x) => {
+              if (dark === "1") context.fillRect(Math.round(left) + x * cell, 30 + y * cell, cell, cell);
+            }),
+          );
+          if (s.damaged) {
+            const third = Math.floor(rows.length / 3) * cell;
+            context.fillRect(Math.round(left) + third, 30 + third, third * 1.4, third * 1.4);
+          }
+        });
       };
       draw();
       setInterval(draw, 50);

@@ -1,51 +1,137 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { cameraState, fakeCamera } from "./fake-camera";
 
-const start = "Start";
-const stop = "Stop";
+const startButton = (page: Page) => page.getByRole("button", { name: "Start" });
+const stopButton = (page: Page) => page.getByRole("button", { name: "Stop" });
+const status = (page: Page) => page.locator("#status");
+const result = (page: Page) => page.locator("#result");
+
+async function openAndStart(page: Page) {
+  await page.goto("./");
+  await startButton(page).click();
+}
 
 test("is ready to scan when a camera exists", async ({ page }) => {
   await fakeCamera(page);
   await page.goto("./");
 
-  await expect(page.getByText("Ready to scan.")).toBeVisible();
-  await expect(page.getByText("No scan yet.")).toBeVisible();
-  await expect(page.getByRole("button", { name: start })).toBeEnabled();
-  await expect(page.getByRole("button", { name: stop })).toBeDisabled();
+  await expect(status(page)).toHaveText("Ready to scan.");
+  await expect(result(page)).toHaveText("Nothing checked yet.");
+  await expect(startButton(page)).toBeEnabled();
+  await expect(stopButton(page)).toBeDisabled();
 });
 
-test("shows the text of a scanned code", async ({ page }) => {
-  await fakeCamera(page, { text: "https://example.com/menu" });
-  await page.goto("./");
-  await page.getByRole("button", { name: start }).click();
+test("shows a scanned link and turns the camera off", async ({ page }) => {
+  await fakeCamera(page, { codes: ["https://example.com/menu"] });
+  await openAndStart(page);
 
-  await expect(page.locator("#result")).toHaveText("https://example.com/menu");
-  await expect(page.locator("#status")).toHaveText("QR detected.");
-  await expect(page.getByRole("button", { name: start })).toBeDisabled();
-  await expect(page.getByRole("button", { name: stop })).toBeEnabled();
+  await expect(result(page)).toHaveText("https://example.com/menu");
+  await expect(page.locator("#kind")).toHaveText("Link");
+  await expect(status(page)).toHaveText("QR code read.");
+  await expect(startButton(page)).toBeEnabled();
+  expect((await cameraState(page)).tracks).toEqual(["ended"]);
+});
+
+test("says what a code is when it isn't a link", async ({ page }) => {
+  await fakeCamera(page, { codes: ["WIFI:S:Cafe;T:WPA;P:secret;;"] });
+  await openAndStart(page);
+
+  await expect(page.locator("#kind")).toHaveText("Wi-Fi network");
 });
 
 test("shows code content as text, never as page content", async ({ page }) => {
   const hostile = "<img src=x onerror=\"document.title='hacked'\">";
-  await fakeCamera(page, { text: hostile });
-  await page.goto("./");
-  await page.getByRole("button", { name: start }).click();
+  await fakeCamera(page, { codes: [hostile] });
+  await openAndStart(page);
 
-  await expect(page.locator("#result")).toHaveText(hostile);
+  await expect(result(page)).toHaveText(hostile);
   await expect(page.locator("#result img")).toHaveCount(0);
   await expect(page).not.toHaveTitle("hacked");
 });
 
-test("Stop turns the camera off", async ({ page }) => {
-  await fakeCamera(page);
-  await page.goto("./");
-  await page.getByRole("button", { name: start }).click();
-  await expect(page.locator("#status")).toHaveText("QR detected.");
-  await page.getByRole("button", { name: stop }).click();
+test("asks which code to check when several are in view", async ({ page }) => {
+  await fakeCamera(page, { codes: ["https://a.example/", "https://b.example/"] });
+  await openAndStart(page);
 
-  await expect(page.locator("#status")).toHaveText("Stopped.");
-  await expect(page.getByRole("button", { name: start })).toBeEnabled();
+  await expect(page.getByText("Which one do you want to check?")).toBeVisible();
+  await page.getByRole("button", { name: "https://b.example/" }).click();
+  await expect(result(page)).toHaveText("https://b.example/");
+  await expect(page.getByText("Which one do you want to check?")).toBeHidden();
+});
+
+test("says it is looking while no code is in view", async ({ page }) => {
+  await fakeCamera(page, { codes: [] });
+  await openAndStart(page);
+
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+});
+
+test("keeps looking, without an error, when a code can't be read", async ({ page }) => {
+  await fakeCamera(page, { damaged: true });
+  await openAndStart(page);
+
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await page.waitForTimeout(1500);
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await expect(stopButton(page)).toBeEnabled();
+});
+
+test("reads the same code again", async ({ page }) => {
+  // Slow enough to see the status change in between.
+  await fakeCamera(page, { startDelay: 500 });
+  await openAndStart(page);
+  await expect(status(page)).toHaveText("QR code read.");
+  await startButton(page).click();
+
+  await expect(status(page)).toHaveText("Starting camera. Allow access if your browser asks.");
+  await expect(result(page)).toHaveText("Nothing checked yet.");
+  await expect(status(page)).toHaveText("QR code read.");
+  await expect(result(page)).toHaveText("https://example.com/hello");
+  expect((await cameraState(page)).tracks).toEqual(["ended", "ended"]);
+});
+
+test("Stop turns the camera off", async ({ page }) => {
+  await fakeCamera(page, { codes: [] });
+  await openAndStart(page);
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await stopButton(page).click();
+
+  await expect(status(page)).toHaveText("Stopped.");
+  await expect(startButton(page)).toBeEnabled();
   expect((await cameraState(page)).tracks).toEqual(["ended"]);
+});
+
+test("Stop works while the camera is still starting", async ({ page }) => {
+  await fakeCamera(page, { startDelay: 600 });
+  await openAndStart(page);
+  await stopButton(page).click();
+  await expect(status(page)).toHaveText("Stopped.");
+
+  await expect.poll(async () => (await cameraState(page)).tracks).toEqual(["ended"]);
+  await expect(status(page)).toHaveText("Stopped.");
+  await expect(result(page)).toHaveText("Nothing checked yet.");
+});
+
+test("leaving the page turns the camera off", async ({ page }) => {
+  await fakeCamera(page, { codes: [] });
+  await openAndStart(page);
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+
+  expect((await cameraState(page)).tracks).toEqual(["ended"]);
+});
+
+test("says when the camera turns off by itself", async ({ page }) => {
+  await fakeCamera(page, { codes: [] });
+  await openAndStart(page);
+  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await page.evaluate(() => {
+    const fake = (window as unknown as { fakeCamera: { tracks: MediaStreamTrack[] } }).fakeCamera;
+    fake.tracks[0]!.dispatchEvent(new Event("ended"));
+  });
+
+  await expect(status(page)).toHaveText("The camera turned off. Press Start to try again.");
+  await expect(startButton(page)).toBeEnabled();
 });
 
 test("chooses the rear camera", async ({ page }) => {
@@ -57,54 +143,63 @@ test("chooses the rear camera", async ({ page }) => {
   });
   await page.goto("./");
   await expect(page.getByLabel("Camera")).toHaveValue("rear");
-  await page.getByRole("button", { name: start }).click();
-  await expect(page.locator("#status")).toHaveText("QR detected.");
+  await startButton(page).click();
+  await expect(status(page)).toHaveText("QR code read.");
 
   expect((await cameraState(page)).requests).toEqual([{ video: { deviceId: { exact: "rear" } } }]);
 });
 
 test("tries another way when the chosen camera can't start", async ({ page }) => {
   await fakeCamera(page, { failures: ["OverconstrainedError"] });
-  await page.goto("./");
-  await page.getByRole("button", { name: start }).click();
+  await openAndStart(page);
 
-  await expect(page.locator("#status")).toHaveText("QR detected.");
+  await expect(status(page)).toHaveText("QR code read.");
   expect((await cameraState(page)).requests).toEqual([
     { video: { deviceId: { exact: "cam-1" } } },
     { video: { facingMode: { ideal: "environment" } } },
   ]);
 });
 
-for (const [failure, message] of [
-  ["NotAllowedError", "Camera permission denied."],
-  ["NotReadableError", "Camera is already in use."],
+for (const [failure, message, attempts] of [
+  ["NotAllowedError", "Camera access is blocked. Allow it in your browser settings, or choose a photo.", 1],
+  ["NotReadableError", "Another app is using the camera. Close it and try again.", 1],
+  ["NotFoundError", "No camera found. Paste a link or choose a photo.", 3],
+  ["AbortError", "The camera couldn't start. Try again, or choose a photo.", 3],
 ] as const) {
-  test(`explains ${failure}`, async ({ page }) => {
+  test(`explains ${failure} and allows another try`, async ({ page }) => {
     await fakeCamera(page, { failures: [failure], alwaysFail: true });
-    await page.goto("./");
-    await page.getByRole("button", { name: start }).click();
+    await openAndStart(page);
 
-    await expect(page.locator("#status")).toHaveText(message);
-    await expect(page.getByRole("button", { name: start })).toBeEnabled();
-    expect((await cameraState(page)).requests).toHaveLength(1);
+    await expect(status(page)).toHaveText(message);
+    await expect(startButton(page)).toBeEnabled();
+    expect((await cameraState(page)).requests).toHaveLength(attempts);
   });
 }
+
+test("explains when the QR reader doesn't load", async ({ page }) => {
+  await page.route("**/*.wasm", (route) => route.abort());
+  await fakeCamera(page);
+  await openAndStart(page);
+
+  await expect(status(page)).toHaveText("The QR reader didn't load. Check your connection and reload the page.");
+  expect((await cameraState(page)).tracks).toEqual(["ended"]);
+});
 
 test("says when there is no camera", async ({ page }) => {
   await fakeCamera(page, { cameras: [] });
   await page.goto("./");
 
-  await expect(page.locator("#status")).toHaveText("No cameras found.");
-  await expect(page.getByRole("button", { name: start })).toBeDisabled();
+  await expect(status(page)).toHaveText("No camera found. Paste a link or choose a photo.");
+  await expect(startButton(page)).toBeDisabled();
 });
 
 test("copies the debug log", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await fakeCamera(page);
   await page.goto("./");
-  await expect(page.locator("#status")).toHaveText("Ready to scan.");
+  await expect(status(page)).toHaveText("Ready to scan.");
   await page.getByRole("button", { name: "Copy" }).click();
 
-  await expect(page.locator("#status")).toHaveText("Log copied.");
+  await expect(status(page)).toHaveText("Log copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Cameras detected - 1");
 });
