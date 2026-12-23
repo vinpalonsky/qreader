@@ -1,5 +1,3 @@
-/target
-**/*.rs.bk
 .DS_Store
 
 # Third-party AI skills. Restore with: npx skills install

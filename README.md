@@ -1,46 +1,21 @@
 # QReader
 
-QR reader with a desktop Rust app and a mobile-friendly web scanner.
+A website that checks a QR code or link before you open it.
 
-## Desktop App Prerequisites
-- Rust toolchain (cargo and rustc)
-- pkg-config
-- X11 development headers (for the preview window)
-- A V4L2 camera device (for example /dev/video0)
+**Status:** today it scans QR codes with your camera and shows their content. Safety checks are being built. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
-On Ubuntu or Debian:
-```
-sudo apt install pkg-config libx11-dev
-```
+Live site: https://vinpalonsky.github.io/qreader/
 
-## Build
-```
-cargo build
+## Run it on your computer
+
+The website is in `docs/`.
+
+```bash
+python3 -m http.server 8080 --directory docs
 ```
 
-## Run
-```
-cargo run -- --camera 0 --width 640 --height 480 --decode-every 3
-```
+Then open http://localhost:8080. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
 
-If the camera cannot be opened, make sure your user is in the video group and has access to /dev/video0.
+## Publishing
 
-## Controls
-- Esc: quit
-- C: clear last decoded value
-
-## Mobile Web Scanner
-The mobile web scanner lives in docs/. It uses the phone camera in the browser.
-
-### Local Test
-You must use HTTPS for camera access on phones. Use a tunnel or deploy to GitHub Pages.
-
-If you only need to test on the same computer, you can open a local server and test on desktop:
-```
-cd docs
-python3 -m http.server 8080
-```
-
-### GitHub Pages
-Set GitHub Pages to use GitHub Actions in Repository Settings -> Pages.
-Then open the published URL on your phone.
+GitHub Actions publishes `docs/` to GitHub Pages when a change to it reaches `main`.

@@ -19,7 +19,7 @@ Status: `todo`, `doing`, `done`
 
 | # | Idea | Origin | Difficulty | Impact | Status |
 |---|---|---|---|---|---|
-| 8 | Remove the desktop app (`src/`, `Cargo.toml`, `Cargo.lock`) | Owner | Easy | Medium | todo |
+| 8 | Remove the desktop app (`src/`, `Cargo.toml`, `Cargo.lock`) | Owner | Easy | Medium | done |
 | 23 | New foundation: TypeScript, separate check engine, automated tests | Claude | Medium | High | todo |
 | 1 | Scan, paste or upload in one place | Owner | Medium | High | todo |
 | 2 | Instant checks on the device: lookalike names, hidden real domain, raw IP address, shorteners, risky file types | Owner | Medium | High | todo |

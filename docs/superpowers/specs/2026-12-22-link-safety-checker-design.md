@@ -1,6 +1,6 @@
 # QReader link safety checker: design
 
-Status: waiting for the owner's approval. Idea numbers refer to `docs/IMPROVEMENTS.md`.
+Status: approved 2026-12-22. Idea numbers refer to `docs/IMPROVEMENTS.md`.
 
 ## Intent
 
