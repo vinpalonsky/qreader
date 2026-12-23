@@ -146,10 +146,18 @@ interface Verdict { level: Level; headline: string; advice: string; findings: Fi
 decideVerdict(findings: Finding[], notRun: string[]): Verdict
 ```
 
-- [ ] Tests: any strong gives dangerous; one medium or two weak give suspicious; one weak gives clear; `notRun` is never dropped; an address-only clear result reads "Nothing suspicious in the address"
-- [ ] Build the four mockup screens, using the `frontend-design` skill
-- [ ] Browser tests: each level shows its shape and name; a code containing `<img onerror>` appears as text; keyboard use; dark mode
-- [ ] Review with the `web-design-guidelines` skill and by eye at 375 px and desktop width; fix findings; commit
+- [x] Tests: any strong gives dangerous; one medium or two weak give suspicious; one weak gives clear; `notRun` is never dropped; an address-only clear result reads "Nothing suspicious in the address"
+- [x] Build the four mockup screens, using the `frontend-design` skill
+- [x] Browser tests: each level shows its shape and name; a code containing `<img onerror>` appears as text; keyboard use; dark mode
+- [x] Review with the `web-design-guidelines` skill and by eye at 375 px and desktop width; fix findings; commit
+
+**Decided while building:**
+- Fonts come from the `@fontsource-variable` packages and ship with the page, so there is no `public/fonts/`.
+- `src/web/Choose.svelte` is the screen for photos with several codes.
+- A clean address gets the blue information sign. The green sign is kept for links whose website was checked too (wave 2).
+- "Open link" appears only for clear web links, never for suspicious or dangerous ones.
+- The phone's Back button returns to the start. The checked link never goes into the page's address or history.
+- The debug log moved to "Camera trouble?" on the start screen.
 
 ### Task 6: Private by default (idea 20)
 
