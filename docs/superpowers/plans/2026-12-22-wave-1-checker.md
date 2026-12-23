@@ -163,6 +163,11 @@ decideVerdict(findings: Finding[], notRun: string[]): Verdict
 
 **Files:** Create `src/web/Privacy.svelte`. Modify `src/web/App.svelte`, `README.md`.
 
-- [ ] Browser test: scanning and checking a link makes no request outside our own site, and the link appears in no console message
-- [ ] Remove the visible debug log's link content; add the short notice: checks happen on this device, nothing is sent
-- [ ] Run all checks, commit
+- [x] Browser test: scanning and checking a link makes no request outside our own site, and the link appears in no console message
+- [x] Remove the visible debug log's link content; add the short notice: checks happen on this device, nothing is sent
+- [x] Run all checks, commit
+
+**Decided while building:**
+- The built page carries a Content Security Policy (a list of what the browser may load), added by `vite.config.ts`. The development server doesn't have it, because live updates need inline code.
+- The log never contained links, so nothing had to be removed. A test now guards that.
+- **Wave 2 must update** the notice and `connect-src` when online checks start sending addresses, and replace "GitHub hosts this page" when the site moves to Cloudflare.

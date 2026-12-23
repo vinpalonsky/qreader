@@ -31,7 +31,7 @@ Status: `todo`, `doing`, `done`
 |---|---|---|---|---|---|
 | 9 | Fix status bugs: stuck "Starting camera...", silent repeat scans, false scanner errors | Claude | Easy | High | done |
 | 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | done |
-| 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | todo |
+| 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | done |
 | 6 | New UX/UI, with better visuals | Owner | Medium | High | done |
 | 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
 | 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | todo |
@@ -63,7 +63,7 @@ Status: `todo`, `doing`, `done`
 
 | # | Idea | Difficulty | Impact | Notes |
 |---|---|---|---|---|
-| 22 | Security headers that block unapproved scripts | Easy | Medium | Needs 7 |
+| 22 | Security headers that block unapproved scripts (started in step 6: the page already blocks scripts from and contact with other sites; real headers would add rules such as blocking other sites from embedding the page) | Easy | Medium | Needs 7 |
 | 24 | Accuracy test set of known scam and normal links | Medium | High | Needs 2; measures missed threats and false alarms |
 | 25 | Block publishing when tests fail | Easy | Medium | Done together with 23 |
 | 26 | Docs cleanup: accurate README, license, remove the finished checklist | Easy | Low | |

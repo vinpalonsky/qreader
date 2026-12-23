@@ -6,6 +6,10 @@ A website that checks a QR code or link before you open it.
 
 Live site: https://vinpalonsky.github.io/qreader/
 
+## Privacy
+
+Checks run in the visitor's browser. Links, QR codes and photos are never sent or saved, and there are no cookies, ads or tracking. The published page also tells the browser to block contact with any other site (see `ALLOWED` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 24 or newer.
