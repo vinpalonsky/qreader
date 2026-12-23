@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { checkAddress } from "../engine/checks";
   import { parseInput } from "../engine/parse";
   import type { ParsedInput } from "../engine/types";
   import { describeError } from "./camera";
@@ -7,6 +8,7 @@
 
   let status = $state("Idle");
   let checked = $state.raw<ParsedInput>();
+  let findings = $derived(checked?.kind === "link" ? checkAddress(checked.url) : undefined);
   let choices = $state<string[]>([]);
   let logs = $state(["Ready."]);
   let logBox: HTMLPreElement;
@@ -67,6 +69,19 @@
       <p id="kind">{checked.kind === "link" ? "Link" : checked.label}</p>
     {/if}
     <pre id="result">{checked ? (checked.kind === "link" ? checked.url.href : checked.raw) : "Nothing checked yet."}</pre>
+    {#if findings}
+      <div id="findings">
+        {#if findings.length}
+          <ul>
+            {#each findings as finding (finding.id)}
+              <li><strong>{finding.title}</strong> <span>{finding.detail}</span></li>
+            {/each}
+          </ul>
+        {:else}
+          <p>Nothing suspicious in the address. We only checked the address, not the website itself.</p>
+        {/if}
+      </div>
+    {/if}
   </section>
 
   <section class="logs">

@@ -153,6 +153,29 @@ body {
   cursor: pointer;
 }
 
+#findings {
+  margin-top: 1rem;
+}
+
+#findings ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#findings li + li {
+  margin-top: 0.75rem;
+}
+
+#findings strong,
+#findings span {
+  display: block;
+}
+
+#findings span {
+  color: var(--muted);
+}
+
 .result p {
   margin: 0 0 0.25rem;
   font-weight: 600;
