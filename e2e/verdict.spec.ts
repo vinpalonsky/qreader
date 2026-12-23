@@ -69,12 +69,21 @@ test("says it can’t judge text that isn’t a link", async ({ page }) => {
 });
 
 test("starts over with 'Check another'", async ({ page }) => {
+  await fakeCamera(page);
   await check(page, "https://example.com/");
   await page.getByRole("button", { name: "Check another" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check it before you open it");
   await expect(page.getByLabel("Paste a link")).toHaveValue("");
   await expect(page.getByRole("button", { name: "Scan a QR code" })).toBeFocused();
+});
+
+test("without a camera, 'Check another' continues at the paste box", async ({ page }) => {
+  await fakeCamera(page, { cameras: [] });
+  await check(page, "https://example.com/");
+  await page.getByRole("button", { name: "Check another" }).click();
+
+  await expect(page.getByLabel("Paste a link")).toBeFocused();
 });
 
 test("the browser’s Back button returns to the start, and the link stays out of the address bar", async ({ page }) => {

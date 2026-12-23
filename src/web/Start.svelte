@@ -139,8 +139,10 @@
   }
 
   onMount(() => {
-    void findCameras();
-    if (focusOnOpen) scanButton.focus();
+    void findCameras().then(() => {
+      const nothingFocused = document.activeElement === document.body;
+      if (focusOnOpen && nothingFocused) (canScan ? scanButton : pasteBox).focus();
+    });
     return () => scanner?.stop();
   });
 </script>
