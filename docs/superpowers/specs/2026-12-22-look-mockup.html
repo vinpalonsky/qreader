@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QReader mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0A4DA6;--red:#B8202A;--yellow:#FFC20E;--green:#00713D;--ink:#20262C;--soft:#59636D;--line:#D5DBE0;--bg:#fff;--page:#E3E8EC;--quiet:#EFF3F6}
+body.dark{--ink:#F2F5F7;--soft:#A9B4BE;--line:#3B454E;--bg:#20262C;--page:#14181C;--quiet:#2B333B}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.45 Overpass,"Segoe UI",sans-serif;padding:24px}
+.top{max-width:1240px;margin:0 auto 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}.top p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+figure{margin:0;width:360px}figcaption{margin:0 0 8px;font-weight:600}
+.phone{height:740px;background:var(--bg);border-radius:32px;overflow:hidden;display:flex;flex-direction:column}
+button{font:600 17px/1 Overpass,sans-serif;border-radius:10px;border:2px solid var(--blue);padding:16px 14px 13px;cursor:pointer;background:var(--blue);color:#fff}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.scan{background:var(--blue);color:#fff;padding:24px 24px 28px;flex:0 0 auto}
+.brand{font-weight:800;font-size:18px;display:flex;gap:9px;align-items:center}
+h2{font-size:33px;line-height:1.08;font-weight:800;margin:22px 0 20px;letter-spacing:-.01em;text-wrap:balance}
+.view{position:relative;height:246px;display:grid;place-items:center;cursor:pointer}
+.view svg.f{position:absolute;inset:0;width:100%;height:100%}
+.view b{background:#fff;color:var(--blue);padding:16px 24px 13px;border-radius:10px;font-size:19px}
+.body{padding:20px 24px;display:flex;flex-direction:column;gap:12px;flex:1}
+.paste{display:flex;gap:8px}.paste input{flex:1;min-width:0;font:400 16px Overpass,sans-serif;border:2px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink)}
+.note{color:var(--soft);font-size:14.5px;margin:auto 0 0}
+.sign{padding:22px 24px 20px;display:flex;gap:16px;align-items:center}.sign svg{width:84px;height:84px;flex:none}
+.sign h3{font-size:29px;line-height:1.05;font-weight:800;margin:4px 0 5px}.sign p{margin:0;line-height:1.3}
+.bad{background:var(--red);color:#fff}.warn{background:var(--yellow);color:#20262C}.ok{background:var(--green);color:#fff}
+.addr{padding:18px 24px 14px;border-bottom:1px solid var(--line);font:400 17px/1.55 "Overpass Mono",monospace;color:var(--soft);overflow-wrap:anywhere}
+.addr mark{color:var(--ink);background:none;font-weight:700;border-bottom:5px solid var(--m)}
+.addr small{display:block;font:400 15px/1.35 Overpass,sans-serif;color:var(--ink);margin-top:10px}
+ul{list-style:none;margin:0;padding:0}li{padding:9px 0;border-bottom:1px solid var(--line);line-height:1.32}li:last-child{border:0}li strong{display:block}li span{color:var(--soft);font-size:15px}
+.acts{margin-top:auto;display:flex;flex-direction:column;gap:9px}
+</style></head><body>
+<div class="top"><p><strong>QReader, proposed look.</strong> Sample data, nothing here is connected yet.</p><button class="alt" onclick="document.body.classList.toggle('dark')">Light / dark</button></div>
+<div class="row">
+<figure><figcaption>Start</figcaption><div class="phone"><div class="scan"><div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3"><path d="M2 2h7v7H2zM13 2h7v7h-7zM2 13h7v7H2z"/><path d="M13 16l3 4 5-8" stroke="#FFC20E"/></svg>QReader</div>
+<h2>Check it before you open it</h2><div class="view" role="button" tabindex="0"><svg class="f" viewBox="0 0 312 246" fill="none" stroke="#fff" stroke-width="7"><path d="M4 58V4h54v54zM254 4h54v54h-54zM4 188h54v54H4z"/><path d="M20 20h22v22H20zM270 20h22v22h-22zM20 204h22v22H20z" fill="#fff" stroke="none"/><path d="M308 200v42h-42" stroke="#FFC20E"/></svg><b>Scan a QR code</b></div></div>
+<div class="body"><div class="paste"><input aria-label="Link" placeholder="Or paste a link"><button>Check</button></div><button class="alt">Choose a photo of a QR code</button><p class="note">The first check happens on your phone. We ask before sending a private-looking link anywhere.</p></div></div></figure>
+<figure><figcaption>Dangerous</figcaption><div class="phone"><div class="sign bad"><svg viewBox="0 0 84 84"><path d="M26 3h32l23 23v32L58 81H26L3 58V26z" fill="#fff"/><path d="M28 9h28l19 19v28L56 75H28L9 56V28z" fill="#B8202A"/><path d="M42 22v26M42 56v7" stroke="#fff" stroke-width="8"/></svg><div><h3>Dangerous</h3><p>Don’t open this link.</p></div></div>
+<div class="addr" style="--m:var(--red)">https://paypal.com.<mark>account-check.example</mark>/verify<small>This goes to <strong>account-check.example</strong>, not PayPal.</small></div>
+<div class="body"><ul><li><strong>Pretends to be PayPal</strong><span>The name is there, but it isn’t PayPal’s site.</span></li><li><strong>Website is 3 days old</strong><span>Scam sites are often brand new.</span></li><li><strong>Asks for your password</strong><span>Seen when we opened it in our remote browser.</span></li></ul><div class="acts"><button>Check another</button></div></div></div></figure>
+<figure><figcaption>Suspicious</figcaption><div class="phone"><div class="sign warn"><svg viewBox="0 0 84 84"><path d="M42 5L81 76H3z" fill="#20262C" stroke="#20262C" stroke-width="6" stroke-linejoin="round"/><path d="M42 16L71 70H13z" fill="#FFC20E"/><path d="M42 33v19M42 58v6" stroke="#20262C" stroke-width="7"/></svg><div><h3>Suspicious</h3><p>Open it only if you trust who sent it.</p></div></div>
+<div class="addr" style="--m:var(--yellow)">https://<mark>short.example</mark>/x7Kq2<small>A short link. It hides where it really goes.</small></div>
+<div class="body"><ul><li><strong>Leads to parking-pay.example</strong><span>It passes through 2 other sites first.</span></li><li><strong>Website age unknown</strong><span>This kind of address doesn’t publish it.</span></li><li><strong>Not on any threat list we checked</strong><span>New scams may not be listed yet.</span></li></ul><div class="acts"><button>Look inside safely</button><button class="alt">Check another</button></div></div></div></figure>
+<figure><figcaption>No threats found</figcaption><div class="phone"><div class="sign ok"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="39" fill="#fff"/><circle cx="42" cy="42" r="33" fill="#00713D"/><path d="M26 43l12 12 21-25" fill="none" stroke="#fff" stroke-width="8"/></svg><div><h3>No threats found</h3><p>We can’t promise it’s safe, so stay alert.</p></div></div>
+<div class="addr" style="--m:var(--green)">https://<mark>citylibrary.example</mark>/events<small>This goes to <strong>citylibrary.example</strong>.</small></div>
+<div class="body"><ul><li><strong>Address looks normal</strong><span>No imitation or hidden destination.</span></li><li><strong>Website is 11 years old</strong><span>Registered in 2015.</span></li><li><strong>Not on any threat list we checked</strong><span>Google Safe Browsing and URLhaus.</span></li></ul><div class="acts"><button>Open link</button><button class="alt">Look inside safely</button></div></div></div></figure>
+</div></body></html>

@@ -1,0 +1,90 @@
+# QReader improvements
+
+The full idea list and what was chosen, so work can continue in any session.
+Update the status when an idea is finished.
+
+**Purpose:** a free website that checks a QR code or link and tells people how risky it is before they open it.
+
+**Decisions (2026-12-22)**
+
+- The website is the product. The Rust desktop app gets removed (it stays in git history).
+- Budget: free services only. No deadline.
+- Technology: TypeScript, Cloudflare Workers, Cloudflare Browser Run, `zxing-wasm`, Google Safe Browsing, URLhaus.
+- Assumption: the site makes no money. Safe Browsing and URLhaus are only free for non-commercial use.
+- QReader never says "100% safe". The best result is "No threats found".
+
+Status: `todo`, `doing`, `done`
+
+## Chosen: wave 1, a useful checker without a backend
+
+| # | Idea | Origin | Difficulty | Impact | Status |
+|---|---|---|---|---|---|
+| 8 | Remove the desktop app (`src/`, `Cargo.toml`, `Cargo.lock`) | Owner | Easy | Medium | todo |
+| 23 | New foundation: TypeScript, separate check engine, automated tests | Claude | Medium | High | todo |
+| 1 | Scan, paste or upload in one place | Owner | Medium | High | todo |
+| 2 | Instant checks on the device: lookalike names, hidden real domain, raw IP address, shorteners, risky file types | Owner | Medium | High | todo |
+| 5 | Risk verdict with reasons and advice | Owner | Medium | High | todo |
+
+## Chosen: wave 2, online checks and sandbox
+
+| # | Idea | Origin | Difficulty | Impact | Status |
+|---|---|---|---|---|---|
+| 9 | Fix status bugs: stuck "Starting camera...", silent repeat scans, false scanner errors | Claude | Easy | High | todo |
+| 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | todo |
+| 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | todo |
+| 6 | New UX/UI, with better visuals | Owner | Medium | High | todo |
+| 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
+| 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | todo |
+| 3 | Online checks: redirects, domain age, certificate, threat lists | Owner | Medium | High | todo |
+| 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | todo |
+
+## Future improvements (not chosen yet)
+
+### Scanner
+
+| # | Idea | Difficulty | Impact | Notes |
+|---|---|---|---|---|
+| 11 | Understand non-link QR codes: Wi-Fi, SMS, call, payment, contact | Medium | High | Explain what each would do and its risks |
+| 12 | Simpler camera: one tap, rear camera, flashlight where supported | Medium | Medium | |
+
+### UX and accessibility
+
+| # | Idea | Difficulty | Impact | Notes |
+|---|---|---|---|---|
+| 13 | Hide the Debug Log unless `?debug` is in the address | Easy | Medium | |
+| 14 | Safe actions: copy, highlighted real domain, "Open anyway" with a warning | Easy | Medium | Needs 5 |
+| 15 | "I already opened it" guide: steps after a typed password, card details or a download | Easy | Medium | |
+| 16 | Installable app with Android "Share to QReader" | Medium | Medium | |
+| 17 | Local history, stored on the device and erasable | Easy | Low | |
+| 18 | Second language | Medium | Medium | |
+| 19 | Accessibility: announced results, readable colors, icon plus text | Easy | Medium | |
+
+### Security, code and quality
+
+| # | Idea | Difficulty | Impact | Notes |
+|---|---|---|---|---|
+| 22 | Security headers that block unapproved scripts | Easy | Medium | Needs 7 |
+| 24 | Accuracy test set of known scam and normal links | Medium | High | Needs 2; measures missed threats and false alarms |
+| 25 | Block publishing when tests fail | Easy | Medium | Needs 23 |
+| 26 | Docs cleanup: accurate README, license, remove the finished checklist | Easy | Low | |
+
+### Bigger moves
+
+| # | Idea | Difficulty | Impact | Notes |
+|---|---|---|---|---|
+| 27 | New name that says protection, not just reading | Easy | Medium | Best before 7 |
+| 28 | Telegram bot: forward a link, get a verdict | Medium | Medium | Needs 3 |
+| 29 | Browser extension: right-click any link to check it | Hard | Medium | Needs 3 |
+| 30 | Community reports of scam QR codes | Hard | Medium | Risk: false reports, moderation work |
+
+## Free service limits (checked 2026-12-22)
+
+| Service | Free limit | Source |
+|---|---|---|
+| Cloudflare Workers | 100,000 requests a day, 10 ms of processing and 50 outgoing requests each | https://developers.cloudflare.com/workers/platform/limits/ |
+| Cloudflare static files | Unlimited | https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
+| Cloudflare Browser Run | 10 minutes a day | https://developers.cloudflare.com/browser-run/limits/ |
+| Google Safe Browsing | Default quota, non-commercial only, warnings must credit Google | https://developers.google.com/safe-browsing/reference/Appropriate.Usage |
+| URLhaus | Fair use, free key required | https://urlhaus.abuse.ch/api/ |
+
+Rejected: VirusTotal (500 free requests a day, non-commercial), urlscan.io (limits on sharing results), Cloudflare URL Scanner (free scans are public, which could expose private links).
