@@ -30,11 +30,11 @@
     "zxing-wasm": "^3.1.9"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "DO_NOT_TRACK=1 vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "cf workers types && svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.worker.json",
-    "test": "vitest run",
+    "check": "DO_NOT_TRACK=1 cf workers types && svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.worker.json",
+    "test": "DO_NOT_TRACK=1 vitest run",
     "e2e": "playwright test"
   }
 }
