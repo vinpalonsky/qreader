@@ -1,0 +1,22 @@
+import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+  worker: {
+    name: "qreader",
+    entrypoint,
+    compatibilityDate: "2026-12-17",
+    env: {
+      VISITOR_LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+      // For everyone together, so QReader can't be used to flood another site.
+      SITE_LIMIT: bindings.rateLimit({ namespace: "1002", simple: { limit: 60, period: 60 } }),
+    },
+    exports: { SandboxAllowance: exports.durableObject({ storage: "sqlite" }) },
+    observability: {
+      enabled: true,
+      // Privacy: these would record visitors' details and every address we visit.
+      logs: { invocationLogs: false },
+      traces: { enabled: false },
+    },
+  },
+});
