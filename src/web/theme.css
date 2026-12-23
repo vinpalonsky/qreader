@@ -310,7 +310,7 @@ h1:focus {
 }
 
 .note,
-.trouble {
+.more {
   color: var(--soft);
   font-size: 1rem;
 }
@@ -319,10 +319,17 @@ h1:focus {
   margin-top: auto;
 }
 
-.trouble summary {
+.more summary {
   width: fit-content;
   padding-block: 10px;
   cursor: pointer;
+}
+
+.more ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 1.2em;
+  list-style: disc;
 }
 
 .trouble pre {

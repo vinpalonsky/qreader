@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Privacy from "./Privacy.svelte";
   import { describeError, pickRearCamera } from "./camera";
   import { decodeImage, UnreadablePicture } from "./decode";
   import { startScanner, type ScannerHandle, type ScannerStatus } from "./scanner";
@@ -225,9 +226,9 @@
         <input class="visually-hidden" type="file" accept="image/*" onchange={checkPhoto} />
       </label>
 
-      <p class="note">The check runs on your device. We don’t open the link or send it anywhere.</p>
+      <Privacy />
 
-      <details class="trouble">
+      <details class="more trouble">
         <summary>Camera trouble?</summary>
         <p>These details can help find the cause. They never include your links.</p>
         <pre>{logs.join("\n")}</pre>

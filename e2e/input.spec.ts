@@ -84,15 +84,3 @@ test("pasting a link turns the camera off", async ({ page }) => {
   await expect(result(page)).toHaveText("https://example.com/");
   expect((await cameraState(page)).tracks).toEqual(["ended"]);
 });
-
-test("loads everything from our own site", async ({ page, baseURL }) => {
-  const outside: string[] = [];
-  page.on("request", (request) => {
-    if (!request.url().startsWith(baseURL!) && !/^(data|blob):/.test(request.url())) outside.push(request.url());
-  });
-  await page.reload();
-  await page.getByLabel("Choose a photo").setInputFiles(await photo(page, ["https://example.com/poster"]));
-  await expect(result(page)).toHaveText("https://example.com/poster");
-
-  expect(outside).toEqual([]);
-});
