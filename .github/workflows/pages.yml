@@ -1,11 +1,11 @@
-name: Deploy GitHub Pages
+name: Test and publish
 
 on:
   push:
     branches: [main]
-    paths:
+    paths-ignore:
       - "docs/**"
-      - ".github/workflows/pages.yml"
+      - "*.md"
   workflow_dispatch:
 
 permissions:
@@ -27,13 +27,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      # Any failure below stops the job, so a broken page is never published.
+      - name: Check types
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Browser tests
+        run: npm run e2e
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./docs
+          path: ./dist
 
       - name: Deploy
         id: deployment

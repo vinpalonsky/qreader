@@ -57,12 +57,17 @@ type ParsedInput =
   | { kind: "other"; raw: string; label: string };
 ```
 
-- [ ] Before moving anything, write `e2e/scan.spec.ts` against the current page: a simulated camera showing a QR code puts its text in the result; Stop turns the camera off. Expected: PASS
-- [ ] Scaffold the project and port the page with the same behavior. Vite `base` is `"./"`, so it works under `/qreader/`
-- [ ] Scripts: `dev`, `build`, `check` (types), `test` (Vitest), `e2e` (Playwright, installed Chrome)
-- [ ] Workflow: `npm ci`, `npm run check`, `npm test`, `npm run build`, then publish `dist/`
-- [ ] Run `npm run check && npm test && npm run build && npm run e2e`. Expected: all pass
-- [ ] Commit
+- [x] Before moving anything, write `e2e/scan.spec.ts` against the current page: a simulated camera showing a QR code puts its text in the result; Stop turns the camera off. Expected: PASS
+- [x] Scaffold the project and port the page with the same behavior. Vite `base` is `"./"`, so it works under `/qreader/`
+- [x] Scripts: `dev`, `build`, `check` (types), `test` (Vitest), `e2e` (Playwright, installed Chrome)
+- [x] Workflow: `npm ci`, `npm run check`, `npm test`, `npm run build`, then publish `dist/`
+- [x] Run `npm run check && npm test && npm run build && npm run e2e`. Expected: all pass
+- [x] Commit
+
+**Decided while building:**
+- TypeScript 6, not 7: Svelte's type checker only has experimental support for 7.
+- The same QR library version now ships with our page instead of loading from an outside site. Task 3 still replaces it.
+- The workflow also runs the browser tests before publishing, which completes idea 25.
 
 ### Task 3: Scan, paste or upload (ideas 1, 9, 10)
 

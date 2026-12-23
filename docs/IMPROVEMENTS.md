@@ -20,7 +20,7 @@ Status: `todo`, `doing`, `done`
 | # | Idea | Origin | Difficulty | Impact | Status |
 |---|---|---|---|---|---|
 | 8 | Remove the desktop app (`src/`, `Cargo.toml`, `Cargo.lock`) | Owner | Easy | Medium | done |
-| 23 | New foundation: TypeScript, separate check engine, automated tests | Claude | Medium | High | todo |
+| 23 | New foundation: TypeScript, separate check engine, automated tests | Claude | Medium | High | done |
 | 1 | Scan, paste or upload in one place | Owner | Medium | High | todo |
 | 2 | Instant checks on the device: lookalike names, hidden real domain, raw IP address, shorteners, risky file types | Owner | Medium | High | todo |
 | 5 | Risk verdict with reasons and advice | Owner | Medium | High | todo |
@@ -65,7 +65,7 @@ Status: `todo`, `doing`, `done`
 |---|---|---|---|---|
 | 22 | Security headers that block unapproved scripts | Easy | Medium | Needs 7 |
 | 24 | Accuracy test set of known scam and normal links | Medium | High | Needs 2; measures missed threats and false alarms |
-| 25 | Block publishing when tests fail | Easy | Medium | Needs 23 |
+| 25 | Block publishing when tests fail | Easy | Medium | Done together with 23 |
 | 26 | Docs cleanup: accurate README, license, remove the finished checklist | Easy | Low | |
 
 ### Bigger moves

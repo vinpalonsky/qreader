@@ -8,14 +8,33 @@ Live site: https://vinpalonsky.github.io/qreader/
 
 ## Run it on your computer
 
-The website is in `docs/`.
+You need [Node.js](https://nodejs.org) 24 or newer.
 
 ```bash
-python3 -m http.server 8080 --directory docs
+npm install
+npm run dev
 ```
 
-Then open http://localhost:8080. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
+Then open the address it prints. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
+
+## Check your changes
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Finds type errors |
+| `npm test` | Runs the fast logic tests |
+| `npm run build` | Builds the page into `dist/` |
+| `npm run e2e` | Tests the built page in Google Chrome with a simulated camera |
+
+## Where things are
+
+| Folder | Contents |
+|---|---|
+| `src/web/` | The page (Svelte) |
+| `src/engine/` | The safety checks: plain logic, no network or page access |
+| `e2e/` | Browser tests |
+| `docs/` | Plans, design and ideas |
 
 ## Publishing
 
-GitHub Actions publishes `docs/` to GitHub Pages when a change to it reaches `main`.
+When a change reaches `main`, GitHub Actions runs every check above and publishes the page to GitHub Pages only if they all pass.
