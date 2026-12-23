@@ -2,7 +2,7 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** you can scan a QR code, paste a link or choose a photo, and see what is inside without opening it. Safety checks are being built. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** you can scan a QR code, paste a link or choose a photo, and see warning signs in the address without opening it. A clear verdict and online checks are being built. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
 Live site: https://vinpalonsky.github.io/qreader/
 

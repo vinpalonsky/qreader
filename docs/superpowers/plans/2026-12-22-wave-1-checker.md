@@ -122,8 +122,17 @@ checkAddress(url: URL): Finding[]
 | `odd-port` | weak | `https://example.com:8443` |
 | `many-subdomains` | weak | four or more labels before the real domain |
 
-- [ ] One test per row, and one that these give no findings: `https://amazon.es/`, `https://mail.google.com/`, `https://www.paypal.com/signin`, `https://en.wikipedia.org/wiki/PayPal`
-- [ ] Implement with `tldts` for the real domain; run tests; commit
+- [x] One test per row, and one that these give no findings: `https://amazon.es/`, `https://mail.google.com/`, `https://www.paypal.com/signin`, `https://en.wikipedia.org/wiki/PayPal`
+- [x] Implement with `tldts` for the real domain; run tests; commit
+
+**Decided while building:**
+- Brand logic lives in `src/engine/lookalike.ts`, apart from the other checks.
+- Five more findings: `misspells-brand` and `brand-unusual-ending` (medium), `not-a-website` (medium), `mentions-brand` (weak) and `anyone-can-publish` (information only, for form services and free hosting).
+- `hidden-destination` is strong when the decoy looks like a site or brand, and medium otherwise.
+- Bait words cover English, Spanish and Portuguese.
+- The page shows a plain list of findings until Task 5 designs the verdict.
+
+**Known limits:** a brand not on our list isn't recognized, and a scam on a country ending (`brand.com.ge`) looks like the brand's own site. The online checks in wave 2 help with both.
 
 ### Task 5: Verdict and new look (ideas 5, 6)
 
