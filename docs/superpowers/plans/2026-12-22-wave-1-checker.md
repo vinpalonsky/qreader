@@ -84,12 +84,19 @@ type ScannerStatus = "starting" | "looking" | "denied" | "in-use" | "no-camera" 
 interface ScannerHandle { stop(): void }
 ```
 
-- [ ] Tests for `parseInput`: `example.com/a` gives `https://example.com/a`; surrounding spaces are trimmed; `WIFI:S:x;;` is "Wi-Fi network"; `tel:`, `sms:`, `mailto:` and plain text are "other"; `javascript:alert(1)` is a link, so the checks can flag it; an empty string is "other"
-- [ ] Implement `parseInput`, tests pass
-- [ ] Browser tests for each status bug: an unexpected camera error ends in "failed" with a retry; "looking" appears once the camera runs; the same code scans again after Stop; partly read codes show no error; stopping during start turns the camera off
-- [ ] Browser tests: a pasted link, a photo with one code, a photo with none, a photo with two
-- [ ] Implement with `zxing-wasm`, its `.wasm` file served from our site
-- [ ] Run all checks, commit
+- [x] Tests for `parseInput`: `example.com/a` gives `https://example.com/a`; surrounding spaces are trimmed; `WIFI:S:x;;` is "Wi-Fi network"; `tel:`, `sms:`, `mailto:` and plain text are "other"; `javascript:alert(1)` is a link, so the checks can flag it; an empty string is "other"
+- [x] Implement `parseInput`, tests pass
+- [x] Browser tests for each status bug: an unexpected camera error ends in "failed" with a retry; "looking" appears once the camera runs; the same code scans again after Stop; partly read codes show no error; stopping during start turns the camera off
+- [x] Browser tests: a pasted link, a photo with one code, a photo with none, a photo with two
+- [x] Implement with `zxing-wasm`, its `.wasm` file served from our site
+- [x] Run all checks, commit
+
+**Decided while building:**
+- `startScanner(video, chosenCamera, events)` returns its handle at once, not as a promise, so Stop works while the camera is still starting.
+- `onCode(text)` became `onCodes(texts)`: with several codes in view, the person chooses.
+- The camera turns off after a successful scan, so the result can't change while someone reads it. Start scans again.
+- Two more statuses: "lost" (the camera turned off by itself) and "reader-failed" (the QR reader didn't load).
+- One link inside a longer pasted message is found and used. With several links, the page says so.
 
 ### Task 4: Instant checks (idea 2)
 

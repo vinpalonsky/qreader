@@ -21,7 +21,7 @@ Status: `todo`, `doing`, `done`
 |---|---|---|---|---|---|
 | 8 | Remove the desktop app (`src/`, `Cargo.toml`, `Cargo.lock`) | Owner | Easy | Medium | done |
 | 23 | New foundation: TypeScript, separate check engine, automated tests | Claude | Medium | High | done |
-| 1 | Scan, paste or upload in one place | Owner | Medium | High | todo |
+| 1 | Scan, paste or upload in one place | Owner | Medium | High | done |
 | 2 | Instant checks on the device: lookalike names, hidden real domain, raw IP address, shorteners, risky file types | Owner | Medium | High | todo |
 | 5 | Risk verdict with reasons and advice | Owner | Medium | High | todo |
 
@@ -29,8 +29,8 @@ Status: `todo`, `doing`, `done`
 
 | # | Idea | Origin | Difficulty | Impact | Status |
 |---|---|---|---|---|---|
-| 9 | Fix status bugs: stuck "Starting camera...", silent repeat scans, false scanner errors | Claude | Easy | High | todo |
-| 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | todo |
+| 9 | Fix status bugs: stuck "Starting camera...", silent repeat scans, false scanner errors | Claude | Easy | High | done |
+| 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | done |
 | 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | todo |
 | 6 | New UX/UI, with better visuals | Owner | Medium | High | todo |
 | 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
