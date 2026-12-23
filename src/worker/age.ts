@@ -1,10 +1,9 @@
 import { siteOf } from "../engine/address";
 import type { Age } from "../engine/online";
-import { readUpTo } from "./read";
+import { askJson } from "./ask";
 import registries from "./registries.json";
 
 const PATIENCE = 6_000;
-const LARGEST_ANSWER = 512 * 1024;
 
 /** The registry to ask for each ending, such as `com`. Some countries don't offer one. */
 const REGISTRY = new Map(Object.entries(registries.services).flatMap(([url, endings]) => endings.map((ending) => [ending, url])));
@@ -18,12 +17,8 @@ export async function registeredOn(url: URL, fetch = globalThis.fetch): Promise<
   if (isShared || !registry) return unknown;
 
   try {
-    const response = await fetch(`${registry}domain/${site}`, {
-      headers: { accept: "application/rdap+json" },
-      signal: AbortSignal.timeout(PATIENCE),
-    });
-    if (!response.ok) return unknown;
-    const record = JSON.parse((await readUpTo(response.body, LARGEST_ANSWER)) ?? "") as {
+    const headers = { accept: "application/rdap+json" };
+    const record = (await askJson(`${registry}domain/${site}`, { headers }, PATIENCE, fetch)) as {
       events?: { eventAction?: string; eventDate?: string }[];
     };
     const event = record.events?.find(({ eventAction }) => eventAction === "registration");

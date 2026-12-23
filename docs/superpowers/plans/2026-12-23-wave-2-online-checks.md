@@ -95,7 +95,9 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 - The online part is built only in development and with `--mode online`, until Task 10. The page on GitHub Pages has no server.
 - Site age is unknown for endings whose registry isn't in IANA's directory, such as `.es`, `.io` and `.co`.
 
-**Still to verify:** real answers from both threat lists, once the owner has added the keys. Google's test page is `http://testsafebrowsing.appspot.com/s/phishing.html`.
+- Questions to the lists and registries are asked once more when the connection drops, which happened with URLhaus. Links are never visited twice.
+
+**Verified with real answers (2026-12-23):** Google flags its phishing, malware and unwanted software test pages (`http://testsafebrowsing.appspot.com/s/phishing.html`), URLhaus flags an active entry, and Wikipedia is on neither list.
 
 ### Task 9: Sandbox (idea 4)
 

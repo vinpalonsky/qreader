@@ -1,9 +1,8 @@
 import type { GoogleThreat, Threats } from "../engine/online";
+import { askJson } from "./ask";
 import { expressions, fingerprint } from "./fingerprints";
-import { readUpTo } from "./read";
 
 const PATIENCE = 5_000;
-const LARGEST_ANSWER = 512 * 1024;
 /** Google allows acting on an answer for 30 minutes at most. */
 const LONGEST_CACHE = 30 * 60;
 
@@ -44,7 +43,7 @@ export async function askGoogle(
     if (remembered) {
       answer = await remembered.json();
     } else {
-      answer = (await askJson(question.href, { headers: { "x-goog-api-key": key } }, fetch)) as GoogleAnswer;
+      answer = (await askJson(question.href, { headers: { "x-goog-api-key": key } }, PATIENCE, fetch)) as GoogleAnswer;
       const seconds = Math.min(parseFloat(answer.cacheDuration ?? "0") || 0, LONGEST_CACHE);
       if (seconds >= 1) {
         await cache?.put(question.href, Response.json(answer, { headers: { "cache-control": `max-age=${Math.floor(seconds)}` } }));
@@ -71,6 +70,7 @@ export async function askUrlhaus(urls: URL[], key: string | undefined, fetch = g
         const answer = (await askJson(
           "https://urlhaus-api.abuse.ch/v1/url/",
           { method: "POST", headers: { "auth-key": key }, body: new URLSearchParams({ url: url.href }) },
+          PATIENCE,
           fetch,
         )) as { query_status?: string; url_status?: string };
         if (answer.query_status === "no_results") return "clear";
@@ -84,12 +84,4 @@ export async function askUrlhaus(urls: URL[], key: string | undefined, fetch = g
   if (answers.includes("active")) return "active";
   if (answers.includes("past")) return "past";
   return answers.includes(undefined) ? undefined : "clear";
-}
-
-async function askJson(address: string, init: RequestInit, fetch: typeof globalThis.fetch): Promise<object> {
-  const response = await fetch(address, { ...init, signal: AbortSignal.timeout(PATIENCE) });
-  if (!response.ok) throw new Error(`Answered ${response.status}`);
-  const content: unknown = JSON.parse((await readUpTo(response.body, LARGEST_ANSWER)) ?? "");
-  if (typeof content !== "object" || !content) throw new Error("Not an object");
-  return content;
 }
