@@ -3,6 +3,7 @@
   "compilerOptions": {
     "lib": ["ESNext"],
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "types": ["@cloudflare/vitest-plugin/types"]
   },
   "include": ["src/worker", "cloudflare.config.ts", ".cloudflare/types/index.d.ts"],

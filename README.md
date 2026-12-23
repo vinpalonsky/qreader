@@ -2,13 +2,17 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** you can scan a QR code, paste a link or choose a photo, and get a verdict on its address, with reasons, without opening it. Checks of the website itself are being built. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** you can scan a QR code, paste a link or choose a photo, and get a verdict on its address, with reasons, without opening it. Online checks of the website (where it leads, its age and threat lists) work on your computer and will be published with the move to Cloudflare. A sandbox is next. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
 Live site: https://vinpalonsky.github.io/qreader/
 
 ## Privacy
 
-Checks run in the visitor's browser. Links, QR codes and photos are never sent or saved, and there are no cookies, ads or tracking. The published page also tells the browser to block contact with any other site (see `ALLOWED` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
+**On the published page,** checks run in the visitor's browser. Links, QR codes and photos are never sent or saved, and there are no cookies, ads or tracking. The page also tells the browser to block contact with any other site (see `ALLOWED` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
+
+**With online checks,** the link goes to QReader's server, which visits it and doesn't store or log it. URLhaus gets the full link, Google Safe Browsing gets only the first 4 bytes of each fingerprint, and the registry of the site's name gets that name. Links that seem to carry a personal code are checked only after asking, and links that already look dangerous aren't visited. `e2e/online.spec.ts` tests this.
+
+QReader uses Google Safe Browsing. Google works to provide the most accurate and up-to-date information about unsafe web resources. However, Google cannot guarantee that its information is comprehensive and error-free: some risky sites may not be identified, and some safe sites may be identified in error.
 
 ## Run it on your computer
 
@@ -19,7 +23,16 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. This also starts the server for the online checks, which the page doesn't use yet. It runs only on your computer and needs no Cloudflare account. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
+Then open the address it prints. This also starts the server for the online checks. It runs only on your computer and needs no Cloudflare account.
+
+The threat lists need two free keys. Without them, the page says that those lists weren't checked. Put the keys in a file named `.dev.vars`, which Git ignores:
+
+```
+GOOGLE_KEY=
+URLHAUS_KEY=
+```
+
+Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
 
 ## Check your changes
 
@@ -28,14 +41,15 @@ Then open the address it prints. This also starts the server for the online chec
 | `npm run check` | Finds type errors |
 | `npm test` | Runs the fast logic tests |
 | `npm run build` | Builds the page into `dist/` |
-| `npm run e2e` | Tests the built page in Google Chrome with a simulated camera |
+| `npm run e2e` | Tests the built page in Google Chrome, with a simulated camera and server |
+| `npm run update-registries` | Refreshes the list of services that know a site's age |
 
 ## Where things are
 
 | Folder | Contents |
 |---|---|
 | `src/web/` | The page (Svelte) |
-| `src/engine/` | The safety checks: plain logic, no network or page access |
+| `src/engine/` | The safety checks: plain logic, no network or page access. `online.ts` turns the server's answers into a verdict |
 | `src/worker/` | The server for online checks (Cloudflare Workers). Not published yet |
 | `e2e/` | Browser tests |
 | `docs/` | Plans, design and ideas |

@@ -42,7 +42,7 @@ describe("POST /api/check", () => {
     ["a missing link", { body: "{}" }, 400, "no-link"],
     ["a link that isn't text", { body: '{"url":["https://a.com/"]}' }, 400, "no-link"],
     ["nothing at all", { body: "null" }, 400, "no-link"],
-    ["huge requests", { body: JSON.stringify({ url: `https://a.com/${"a".repeat(20_000)}` }) }, 413, "too-big"],
+    ["huge requests", { body: JSON.stringify({ url: `https://a.com/${"a".repeat(40_000)}` }) }, 413, "too-big"],
     ["private addresses", { body: JSON.stringify({ url: "http://127.0.0.1/" }) }, 422, "not-public"],
     ["our own address", { body: JSON.stringify({ url: `${HOME}/api/check` }) }, 422, "own-site"],
   ])("refuses %s", async (_, request, status, error) => {
@@ -102,4 +102,53 @@ describe("POST /api/check", () => {
     expect(lines.join()).toContain("unreachable");
     expect(lines.join()).not.toMatch(/private\.com|token|203\.0\.113/);
   });
+});
+
+describe("POST /api/age", () => {
+  test("says when a site was registered", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ events: [{ eventAction: "registration", eventDate: "2026-12-01T00:00:00Z" }] }),
+    );
+    const response = await ask({ path: "/api/age" });
+    expect(await response.json()).toEqual({ registered: "2026-12-01" });
+  });
+});
+
+describe("POST /api/threats", () => {
+  const threats = (urls: unknown) => ask({ path: "/api/threats", body: JSON.stringify({ urls }) });
+
+  test("asks both lists, and URLhaus only about the first and last address", async () => {
+    const asked: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      asked.push(String(input).startsWith("https://safebrowsing") ? "google" : String(init!.body));
+      return Response.json({ query_status: "no_results", cacheDuration: "300s" });
+    });
+    const response = await threats(["https://one.com/", "https://two.com/", "https://three.com/"]);
+    expect(await response.json()).toEqual({ google: [], urlhaus: "clear" });
+    expect(asked.sort()).toEqual(["google", "url=https%3A%2F%2Fone.com%2F", "url=https%3A%2F%2Fthree.com%2F"]);
+  });
+
+  test("leaves out a list that fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).startsWith("https://safebrowsing") ? new Response("", { status: 500 }) : Response.json({ query_status: "no_results" }),
+    );
+    expect(await (await threats(["https://fails.com/"])).json()).toEqual({ urlhaus: "clear" });
+  });
+
+  test("never sends private addresses to the lists", async () => {
+    const visits = visit();
+    expect((await threats(["http://192.168.1.1/", "http://localhost/"])).status).toBe(422);
+    expect(visits).not.toHaveBeenCalled();
+  });
+
+  test.each([[undefined], ["https://a.com/"], [[]], [[1]], [Array(10).fill("https://a.com/")]])("refuses %j", async (urls) => {
+    expect((await threats(urls)).status).toBe(400);
+  });
+});
+
+test("each kind of check has its own limit, so one doesn't use up another", async () => {
+  visit();
+  const headers = { "cf-connecting-ip": "203.0.113.77" };
+  for (let i = 0; i < 45; i++) await ask({ body: "{}", headers });
+  expect((await ask({ path: "/api/age", headers })).status).toBe(200);
 });

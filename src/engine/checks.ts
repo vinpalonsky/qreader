@@ -27,8 +27,11 @@ const ORDER: Severity[] = ["strong", "medium", "weak", "info"];
 export function checkAddress(url: URL): Finding[] {
   const findings =
     url.protocol === "http:" || url.protocol === "https:" ? checkWebAddress(url) : [notAWebsite(url.protocol)];
-  return findings.sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity));
+  return worstFirst(findings);
 }
+
+export const worstFirst = (findings: Finding[]) =>
+  findings.toSorted((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity));
 
 function notAWebsite(protocol: string): Finding {
   return RUNS_CODE.includes(protocol)

@@ -117,3 +117,9 @@ describe("followRedirects", () => {
     expect(Object.keys(init!.headers!)).toEqual(["accept", "user-agent"]);
   });
 });
+
+test.each([521, 522, 523, 525, 526, 530])("Cloudflare's own error %d means the site can't be reached", async (status) => {
+  const fetch = async () => new Response("", { status });
+  const journey = await followRedirects(new URL("https://a.com/"), { ownHost: "qreader.example.com", mayVisit: async () => true, fetch });
+  expect(journey).toEqual({ ending: "unreachable", steps: ["https://a.com/"] });
+});

@@ -14,6 +14,7 @@
   --edge: #7d8892;
   --action: var(--blue);
   --focus: var(--blue);
+  --link: var(--blue);
   --mark-red: var(--red);
   --mark-green: var(--green);
   --pad: 24px;
@@ -28,6 +29,7 @@
     --edge: #7d8892;
     --action: #2b6fd0;
     --focus: var(--yellow);
+    --link: #8ab8ff;
     --mark-red: #e5575c;
     --mark-green: #2fa56b;
   }
@@ -325,6 +327,10 @@ h1:focus {
   cursor: pointer;
 }
 
+.more ul + p {
+  margin-top: 12px;
+}
+
 .more ul {
   display: grid;
   gap: 6px;
@@ -395,6 +401,14 @@ h1:focus {
   white-space: pre-wrap;
 }
 
+.address__label {
+  margin-bottom: 4px;
+}
+
+#destination {
+  margin-bottom: 0;
+}
+
 .address mark {
   padding-bottom: 1px;
   border-bottom: 5px solid var(--marker, var(--action));
@@ -431,6 +445,37 @@ h1:focus {
 
 .findings span {
   color: var(--soft);
+}
+
+.findings a {
+  display: block;
+  width: fit-content;
+  padding-block: 4px;
+  color: var(--link);
+}
+
+.waiting .sign {
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.once {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 2px solid var(--edge);
+  border-radius: 10px;
+}
+
+.once h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.3;
 }
 
 .actions {
@@ -495,7 +540,8 @@ h1:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer .sign {
+  .answer .sign,
+  .waiting .sign {
     animation: none;
   }
 }

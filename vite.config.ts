@@ -23,9 +23,14 @@ const lockDown: Plugin = {
   ],
 };
 
-export default defineConfig(({ command, isPreview }) => ({
-  // Relative paths, so the page also works under github.io/qreader/.
-  base: "./",
-  // The server runs next to the page during development only, until QReader moves to Cloudflare.
-  plugins: [svelte(), lockDown, command === "serve" && !isPreview && cloudflare()],
-}));
+export default defineConfig(({ command, mode, isPreview }) => {
+  const isDevelopment = command === "serve" && !isPreview;
+  return {
+    // Relative paths, so the page also works under github.io/qreader/.
+    base: "./",
+    // GitHub Pages can't run our server. Until QReader moves to Cloudflare, only these versions check online.
+    define: { __ONLINE__: isDevelopment || mode === "online" },
+    build: { outDir: mode === "online" ? "dist-online" : "dist" },
+    plugins: [svelte(), lockDown, isDevelopment && cloudflare()],
+  };
+});

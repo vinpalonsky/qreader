@@ -5,6 +5,7 @@
 
 node_modules/
 dist/
+dist-online/
 .env
 .env.*
 .dev.vars*

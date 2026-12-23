@@ -35,6 +35,7 @@
     "preview": "vite preview",
     "check": "DO_NOT_TRACK=1 cf workers types && svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.worker.json",
     "test": "DO_NOT_TRACK=1 vitest run",
-    "e2e": "playwright test"
+    "e2e": "vite build --mode online --logLevel warn && playwright test",
+    "update-registries": "node scripts/update-rdap.mjs"
   }
 }

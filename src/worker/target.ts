@@ -1,6 +1,6 @@
 import { parse } from "tldts";
+import type { Refusal } from "../engine/online";
 
-export type Refusal = "not-a-website" | "odd-port" | "not-public" | "too-long" | "own-site";
 
 /** An empty port is the normal one: 80 for http, 443 for https. */
 const PORTS = new Set(["", "80", "443", "8080", "8443"]);

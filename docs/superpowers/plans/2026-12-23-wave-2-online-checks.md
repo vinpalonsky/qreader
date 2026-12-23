@@ -76,16 +76,26 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 
 **Files:** Create `src/worker/{age,threats}.ts`, `src/engine/online.ts` with tests. Modify `src/worker/index.ts`, `src/engine/verdict.ts`, `src/web/{Verdict,Privacy}.svelte`, `e2e/privacy.spec.ts`.
 
-**Interfaces, consumes:** `Journey`, `checkTarget`. **Produces:** `onlineFindings(answer: OnlineAnswer): { findings: Finding[]; notRun: Check[] }`, and one endpoint per check so slow ones don't hold back fast ones.
+**Interfaces, consumes:** `Journey`, `checkTarget`. **Produces:** `judge(url, answers?: OnlineAnswers, now?): Verdict`, and one endpoint per check so slow ones don't hold back fast ones.
 
-- [ ] Redirects: show the final address and run the address checks on it. Refused internal steps are a strong finding
-- [ ] Domain age through RDAP: under 30 days is medium. "Age unknown" never counts
-- [ ] Google Safe Browsing with address fingerprints, and URLhaus. A match is strong. Missing keys count as "not run"
-- [ ] Links that seem to carry a personal code: ask before checking online
-- [ ] The page shows the on-device verdict at once, then updates it. Every failure lists what did not run
-- [ ] Update the privacy notice, before the first online check, with what is sent and to whom
+- [x] Redirects: show the final address and run the address checks on it. Refused internal steps are a strong finding
+- [x] Domain age through RDAP: under 30 days is medium. "Age unknown" never counts
+- [x] Google Safe Browsing with address fingerprints, and URLhaus. A match is strong. Missing keys count as "not run"
+- [x] Links that seem to carry a personal code: ask before checking online
+- [x] The page shows the on-device verdict at once, then updates it. Every failure lists what did not run
+- [x] Update the privacy notice, before the first online check, with what is sent and to whom
 
 **Needs from the owner:** a Google Safe Browsing key and a URLhaus key. Everything is built and tested with simulated answers first.
+
+**Decided while building:**
+- A link that already looks dangerous isn't visited: it can't improve the verdict, and it would tell scammers that someone got it.
+- "No threats found" needs a complete check. A site that turns our server away, a refused step or a silent list gives "Nothing suspicious found" instead.
+- A match only on Google's list says "Likely dangerous", because Google's rules forbid sounding certain. Only those warnings carry its credit.
+- Certificate details move to Task 9. A site with a bad certificate counts as unreachable until then.
+- The online part is built only in development and with `--mode online`, until Task 10. The page on GitHub Pages has no server.
+- Site age is unknown for endings whose registry isn't in IANA's directory, such as `.es`, `.io` and `.co`.
+
+**Still to verify:** real answers from both threat lists, once the owner has added the keys. Google's test page is `http://testsafebrowsing.appspot.com/s/phishing.html`.
 
 ### Task 9: Sandbox (idea 4)
 

@@ -1,17 +1,6 @@
 import { siteOf } from "../engine/address";
-import { checkTarget, type Refusal } from "./target";
-
-export type Ending = "arrived" | "refused" | "too-many-redirects" | "too-slow" | "unreachable" | "busy";
-
-/** Where a link leads. The steps include the address we stopped at. */
-export interface Journey {
-  ending: Ending;
-  /** Why we didn't visit the last step. */
-  refused?: Refusal;
-  /** The answer of the last site, such as 200 or 404. */
-  status?: number;
-  steps: string[];
-}
+import type { Ending, Journey } from "../engine/online";
+import { checkTarget } from "./target";
 
 interface Options {
   ownHost: string;
@@ -25,8 +14,8 @@ interface Options {
 
 const MOST_REDIRECTS = 8;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-/** Cloudflare's answer for names that don't exist or lead to a private address. */
-const NO_SUCH_SITE = 530;
+/** Cloudflare's own answers when it can't connect to a site, such as 526 for a bad certificate and 530 for no such site. */
+const CANNOT_CONNECT = new Set([520, 521, 522, 523, 524, 525, 526, 530]);
 
 /** Follows a link step by step without reading any page. */
 export async function followRedirects(start: URL, options: Options): Promise<Journey> {
@@ -55,7 +44,7 @@ export async function followRedirects(start: URL, options: Options): Promise<Jou
     // The page itself is never needed, and it could be endless.
     await response.body?.cancel().catch(() => {});
 
-    if (response.status === NO_SUCH_SITE) return end("unreachable");
+    if (CANNOT_CONNECT.has(response.status)) return end("unreachable");
     const next = response.headers.get("location");
     if (!next || !REDIRECTS.has(response.status)) return end("arrived", { status: response.status });
     if (steps.length > MOST_REDIRECTS) return end("too-many-redirects");

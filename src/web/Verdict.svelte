@@ -1,17 +1,44 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { checkAddress } from "../engine/checks";
+  import { carriesPersonalCode, judge, type OnlineAnswers } from "../engine/online";
   import type { ParsedInput, Severity } from "../engine/types";
-  import { decideVerdict } from "../engine/verdict";
+  import type { Check } from "../engine/verdict";
   import Address from "./Address.svelte";
+  import { askServer } from "./ask-server";
   import Sign, { type SignKind } from "./Sign.svelte";
 
   let { input, onagain }: { input: ParsedInput; onagain(): void } = $props();
 
-  let verdict = $derived(input.kind === "link" ? decideVerdict(checkAddress(input.url), ["website"]) : undefined);
+  /** Never changes: each check gets a new copy of this screen. */
+  // svelte-ignore state_referenced_locally
+  const link = input.kind === "link" ? input.url : undefined;
+  const isWebsite = /^https?:$/.test(link?.protocol ?? "");
+  const isAlreadyDangerous = link ? judge(link).level === "dangerous" : false;
+  // Visiting a dangerous link can't improve the verdict, and tells scammers that someone got it.
+  const canCheckOnline = __ONLINE__ && isWebsite && !isAlreadyDangerous;
+
+  let online = $state<"off" | "ask-first" | "checking" | "done">("off");
+  let answers = $state.raw<OnlineAnswers>({});
+  const leaving = new AbortController();
+
+  let verdict = $derived(link && judge(link, answers));
+  let destination = $derived(answers.journey?.ending === "arrived" ? new URL(answers.journey.steps.at(-1)!) : undefined);
+  let warnings = $derived(verdict?.findings.filter(({ severity }) => severity !== "info") ?? []);
+  let facts = $derived(verdict?.findings.filter(({ severity }) => severity === "info") ?? []);
+  let cleanLists = $derived(
+    [answers.threats?.google?.length === 0 && "Google Safe Browsing", answers.threats?.urlhaus === "clear" && "URLhaus"].filter(Boolean),
+  );
   // The green sign needs a complete check. Until then, a clean address only gets an information sign.
   let kind: SignKind = $derived(!verdict || (verdict.level === "clear" && verdict.notRun.length) ? "info" : verdict.level);
-  let canOpen = $derived(verdict?.level === "clear" && input.kind === "link" && /^https?:$/.test(input.url.protocol));
+  let canOpen = $derived(verdict?.level === "clear" && isWebsite && online !== "checking");
+
+  async function checkOnline() {
+    online = "checking";
+    const all = await askServer(link!, leaving.signal);
+    if (leaving.signal.aborted) return;
+    answers = all;
+    online = "done";
+  }
 
   // The same colors as in theme.css.
   const BAR_COLOR: Record<SignKind, string> = {
@@ -28,6 +55,19 @@
     info: "info",
   };
 
+  const NOT_RUN: Record<Check, { title: string; detail: string }> = {
+    website: {
+      title: "Website not checked",
+      detail:
+        __ONLINE__ && isAlreadyDangerous
+          ? "The address is reason enough, so we didn’t contact the site."
+          : "We only looked at the address, not at what the page does.",
+    },
+    redirects: { title: "Couldn’t follow the link", detail: "We don’t know for sure where it ends." },
+    google: { title: "Google’s threat list not checked", detail: "It didn’t answer this time." },
+    urlhaus: { title: "URLhaus threat list not checked", detail: "It didn’t answer this time." },
+  };
+
   const ABOUT_OTHERS: Record<string, string> = {
     "Broken link": "Part of the address is missing, so it can’t be checked.",
     "Text with several links": "Paste one link at a time to check it.",
@@ -37,8 +77,25 @@
   onMount(() => {
     window.scrollTo(0, 0);
     heading.focus({ preventScroll: true });
+    if (canCheckOnline) {
+      if (carriesPersonalCode(link!)) online = "ask-first";
+      else void checkOnline();
+    }
+    return () => leaving.abort();
   });
 </script>
+
+{#snippet row(kind: SignKind, title: string, detail: string, links: { text: string; href: string }[] = [])}
+  <li>
+    <Sign {kind} size={26} />
+    <div>
+      <strong>{title}</strong> <span>{detail}</span>
+      {#each links as { text, href } (href)}
+        <a {href} target="_blank" rel="noopener noreferrer">{text}</a>
+      {/each}
+    </div>
+  </li>
+{/snippet}
 
 <svelte:head>
   <meta name="theme-color" content={BAR_COLOR[kind]} />
@@ -52,7 +109,7 @@
         <h1 bind:this={heading} tabindex="-1">{verdict ? verdict.headline : input.kind === "other" ? input.label : ""}</h1>
         <p>
           {#if verdict}
-            {verdict.advice}
+            {online === "checking" ? "Checking the website…" : verdict.advice}
           {:else if input.kind === "other"}
             {ABOUT_OTHERS[input.label] ?? "This isn’t a web link, so we can’t check it. Here’s what it says."}
           {/if}
@@ -64,31 +121,47 @@
   <div class="details">
     <div class="details__inner">
       {#if input.kind === "link"}
-        <Address url={input.url} />
+        <Address url={input.url} {destination} />
       {:else}
         <p id="result" class="address__text address__text--plain" translate="no">{input.raw}</p>
       {/if}
 
+      {#if online === "ask-first"}
+        <section class="once">
+          <h2>This link may work only once</h2>
+          <p>
+            It seems to carry a personal code, such as for a password reset. Checking the website opens the link, which could use
+            it up.
+          </p>
+          <button type="button" class="button button--quiet" onclick={checkOnline}>Check the website anyway</button>
+        </section>
+      {/if}
+
       {#if verdict}
         <ul id="findings" class="findings">
-          {#each verdict.findings as finding (finding.id)}
-            <li>
-              <Sign kind={SIGN_FOR[finding.severity]} size={26} />
-              <div><strong>{finding.title}</strong> <span>{finding.detail}</span></div>
+          {#each warnings as { id, severity, title, detail, links } (id)}
+            {@render row(SIGN_FOR[severity], title, detail, links)}
+          {:else}
+            {@render row("clear", "Address looks normal", "No imitated brand or hidden destination found.")}
+          {/each}
+          {#if cleanLists.length}
+            {@render row("clear", "Not on the threat lists we asked", `${cleanLists.join(" and ")}.`)}
+          {/if}
+          {#each facts as { id, title, detail } (id)}
+            {@render row("info", title, detail)}
+          {/each}
+          {#if online === "checking"}
+            <li class="waiting">
+              <Sign kind="info" size={26} />
+              <div><strong>Checking the website…</strong> <span>Where it leads, its age and threat lists.</span></div>
             </li>
           {:else}
-            <li>
-              <Sign kind="clear" size={26} />
-              <div><strong>Address looks normal</strong> <span>No imitated brand or hidden destination found.</span></div>
-            </li>
-          {/each}
-          {#if verdict.notRun.includes("website")}
-            <li>
-              <Sign kind="info" size={26} />
-              <div><strong>Website not checked</strong> <span>We only looked at the address, not at what the page does.</span></div>
-            </li>
+            {#each verdict.notRun as check (check)}
+              {@render row("info", NOT_RUN[check].title, NOT_RUN[check].detail)}
+            {/each}
           {/if}
         </ul>
+        <p class="visually-hidden" role="status">{online === "done" ? `Check finished: ${verdict.headline}` : ""}</p>
       {/if}
 
       <div class="actions">

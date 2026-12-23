@@ -6,6 +6,10 @@ export interface Finding {
   severity: Severity;
   title: string;
   detail: string;
+  /** For sources that want credit or an explanation shown with their warning. */
+  links?: { text: string; href: string }[];
+  /** The source asks us not to present this as certain. */
+  isSuspicion?: boolean;
 }
 
 /** What a scanned, pasted or uploaded text turned out to be. */

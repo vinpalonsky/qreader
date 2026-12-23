@@ -2,8 +2,8 @@ import type { Finding } from "./types";
 
 export type Level = "dangerous" | "suspicious" | "clear";
 
-/** Checks that can be missing from a verdict. */
-export type Check = "website";
+/** Checks that can be missing from a verdict. "website" means that nothing was checked online. */
+export type Check = "website" | "redirects" | "google" | "urlhaus";
 
 export interface Verdict {
   level: Level;
@@ -18,11 +18,17 @@ export function decideVerdict(findings: Finding[], notRun: Check[]): Verdict {
   const count = (severity: Finding["severity"]) => findings.filter((f) => f.severity === severity).length;
   const answer = (level: Level, headline: string, advice: string) => ({ level, headline, advice, findings, notRun });
 
-  if (count("strong")) return answer("dangerous", "Dangerous", "Don’t open this link.");
+  if (count("strong")) {
+    const isCertain = findings.some((f) => f.severity === "strong" && !f.isSuspicion);
+    return answer("dangerous", isCertain ? "Dangerous" : "Likely dangerous", "Don’t open this link.");
+  }
   if (count("medium") || count("weak") >= 2) {
     return answer("suspicious", "Suspicious", "Open it only if you trust who sent it.");
   }
-  return notRun.includes("website")
-    ? answer("clear", "Nothing suspicious in the address", "We haven’t checked the website itself, so stay alert.")
+  if (notRun.includes("website")) {
+    return answer("clear", "Nothing suspicious in the address", "We haven’t checked the website itself, so stay alert.");
+  }
+  return notRun.length
+    ? answer("clear", "Nothing suspicious found", "Some checks didn’t run, so stay alert.")
     : answer("clear", "No threats found", "We can’t promise it’s safe, so stay alert.");
 }
