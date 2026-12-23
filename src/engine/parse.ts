@@ -51,14 +51,14 @@ export function parseInput(raw: string): ParsedInput {
   return links[0] ? link(links[0]) : other("Plain text");
 }
 
-/** Drops the punctuation that ends a sentence, and a closing bracket the link didn't open. */
+/** Drops the punctuation that ends a sentence, and closing brackets the link didn't open. */
 function withoutSentenceEnd(link: string): string {
+  let unopened = link.split(")").length - link.split("(").length;
   let end = link.length;
   for (; end > 0; end--) {
     const last = link[end - 1]!;
-    const kept = link.slice(0, end);
-    const unopened = last === ")" && kept.split(")").length > kept.split("(").length;
-    if (!/[.,;:!?'\]]/.test(last) && !unopened) break;
+    if (last === ")" && unopened > 0) unopened--;
+    else if (!/[.,;:!?'\]]/.test(last)) break;
   }
   return link.slice(0, end);
 }
