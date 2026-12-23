@@ -36,12 +36,12 @@ function notAWebsite(protocol: string): Finding {
         id: "runs-code",
         severity: "strong",
         title: "Runs code instead of opening a website",
-        detail: "Normal links never do this. Opening it could let someone control the page you're on.",
+        detail: "Normal links never do this. Opening it could let someone control the page you’re on.",
       }
     : {
         id: "not-a-website",
         severity: "medium",
-        title: "Doesn't lead to a website",
+        title: "Doesn’t lead to a website",
         detail: "It tries to open something on your own device.",
       };
 }
@@ -63,14 +63,14 @@ function checkWebAddress(url: URL): Finding[] {
       inDisguise ? "strong" : "medium",
       "hidden-destination",
       "Hides where it really goes",
-      `Everything before the @ is a decoy. This goes to ${host.site}.`,
+      "Everything before the @ is a decoy.",
     );
   }
   if (host.isIp) {
     add("medium", "raw-ip", "Uses numbers instead of a name", "Real companies almost always use a name, not an address like this.");
   }
   if (!imitates && mixesAlphabets(url.hostname)) {
-    add("medium", "mixed-letters", "Mixes letters from different alphabets", "Some letters look the same but aren't. It's a way to imitate another site.");
+    add("medium", "mixed-letters", "Mixes letters from different alphabets", "Some letters look the same but aren’t. It’s a way to imitate another site.");
   }
   const file = decode(url.pathname).match(RISKY_FILE);
   if (file) {
@@ -80,7 +80,7 @@ function checkWebAddress(url: URL): Finding[] {
     add("medium", "shortener", "Short link", "It hides where it really goes.");
   }
   if (url.protocol === "http:") {
-    add("weak", "no-https", "Connection isn't protected", "Others on the same network could see or change what you send.");
+    add("weak", "no-https", "Connection isn’t protected", "Others on the same network could see or change what you send.");
   }
   if (url.port) {
     add("weak", "odd-port", "Unusual address format", `It uses port ${url.port}, which public websites rarely do.`);
@@ -89,7 +89,7 @@ function checkWebAddress(url: URL): Finding[] {
     add("weak", "many-subdomains", "Very long site name", `The part that counts is at the end: ${host.site}.`);
   }
   if (host.isShared || ANYONE_CAN_PUBLISH.some((shared) => url.hostname === shared || url.hostname.endsWith(`.${shared}`))) {
-    add("info", "anyone-can-publish", "Anyone can publish here", "The address doesn't tell you who made this page. Don't enter passwords or card details.");
+    add("info", "anyone-can-publish", "Anyone can publish here", "The address doesn’t tell you who made this page. Don’t enter passwords or card details.");
   }
   return findings;
 }
@@ -102,35 +102,35 @@ function describeBrand({ brand, how }: BrandMatch, site: string): Finding {
         id: "imitates-brand",
         severity: "strong",
         title: `Pretends to be ${name}`,
-        detail: `The name uses lookalike letters. This goes to ${site}, not to ${name}.`,
+        detail: `The name uses lookalike letters. It isn’t ${name}’s site.`,
       };
     case "wrong-place":
       return {
         id: "imitates-brand",
         severity: "strong",
         title: `Pretends to be ${name}`,
-        detail: `The name is there, but this goes to ${site}, not to ${name}.`,
+        detail: `The name is there, but it isn’t ${name}’s site.`,
       };
     case "misspelled":
       return {
         id: "misspells-brand",
         severity: "medium",
         title: `Looks like a misspelled ${name}`,
-        detail: `If you expected ${name}, this isn't it. This goes to ${site}.`,
+        detail: `If you expected ${name}, this isn’t it.`,
       };
     case "unusual-ending":
       return {
         id: "brand-unusual-ending",
         severity: "medium",
         title: `Unusual address for ${name}`,
-        detail: `We don't know ${site} as a ${name} site.`,
+        detail: `We don’t know ${site} as a ${name} site.`,
       };
     case "mentioned":
       return {
         id: "mentions-brand",
         severity: "weak",
         title: `Mentions ${name}`,
-        detail: `This goes to ${site}, which doesn't belong to ${name} as far as we know.`,
+        detail: `The name is there, but as far as we know this isn’t ${name}’s site.`,
       };
   }
 }

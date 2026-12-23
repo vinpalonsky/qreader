@@ -6,7 +6,7 @@ const found = (address: string) => checkAddress(new URL(address)).map((f) => `${
 
 describe("tricks", () => {
   test.each([
-    // Runs code or opens something that isn't a website
+    // Runs code or opens something that isn’t a website
     ["javascript:alert(1)", "strong runs-code"],
     ["data:text/html,<b>x</b>", "strong runs-code"],
     ["vbscript:x", "strong runs-code"],
@@ -24,7 +24,7 @@ describe("tricks", () => {
     ["https://аррӏе.com/", "strong imitates-brand"], // all Cyrillic
     ["https://páypal.com/", "strong imitates-brand"],
 
-    // The brand's name in the wrong place
+    // The brand’s name in the wrong place
     ["https://paypal.com.account-check.example/verify", "strong imitates-brand"],
     ["https://paypal.com-secure.example/", "strong imitates-brand"],
     ["https://www.amazon.co.uk.orders.example/", "strong imitates-brand"],
@@ -90,10 +90,10 @@ describe("tricks", () => {
     expect(found("https://paypal-login.s3.amazonaws.com/")).toContain("strong imitates-brand");
   });
 
-  test("names the imitated brand and the real destination", () => {
+  test("names the imitated brand", () => {
     const [finding] = checkAddress(new URL("https://paypal.com.account-check.example/verify"));
     expect(finding!.title).toBe("Pretends to be PayPal");
-    expect(finding!.detail).toContain("account-check.example");
+    expect(finding!.detail).toBe("The name is there, but it isn’t PayPal’s site.");
   });
 
   test("describes no-https on a numeric address without repeating the port check", () => {
@@ -142,7 +142,7 @@ describe("no false alarms", () => {
     "https://www.microsoft365.com/",
     "https://www.santanderbank.com/",
     "https://www.bancosantander.es/",
-    "https://web.archive.org/web/2020/https://example.com", // ends in ".com", but isn't a program
+    "https://web.archive.org/web/2020/https://example.com", // ends in ".com", but isn’t a program
     "https://amazon2.example/",
     "https://www.amazone.de/", // makes farm machines
     "https://www.barclay.com/",
