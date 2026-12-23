@@ -5,34 +5,38 @@
   import { startScanner, type ScannerHandle, type ScannerStatus } from "./scanner";
 
   interface Props {
-    status: string;
-    /** A new check begins, so the previous result no longer applies. */
-    onbegin(): void;
     onfound(texts: string[]): void;
     log(message: string, detail?: string): void;
+    logs: string[];
+    /** Someone came back to check another link, so keyboard and screen reader users continue from here. */
+    focusOnOpen: boolean;
   }
-  let { status = $bindable(), onbegin, onfound, log }: Props = $props();
+  let { onfound, log, logs, focusOnOpen }: Props = $props();
 
   const MESSAGES: Record<ScannerStatus, string> = {
     starting: "Starting camera. Allow access if your browser asks.",
-    looking: "Looking for a QR code...",
+    looking: "Looking for a QR code…",
     denied: "Camera access is blocked. Allow it in your browser settings, or choose a photo.",
     "in-use": "Another app is using the camera. Close it and try again.",
     "no-camera": "No camera found. Paste a link or choose a photo.",
-    failed: "The camera couldn't start. Try again, or choose a photo.",
-    lost: "The camera turned off. Press Start to try again.",
-    "reader-failed": "The QR reader didn't load. Check your connection and reload the page.",
+    failed: "The camera couldn’t start. Try again, or choose a photo.",
+    lost: "The camera turned off. Scan again to continue.",
+    "reader-failed": "The QR reader didn’t load. Check your connection and reload the page.",
   };
 
+  let status = $state("");
+  let copyLabel = $state("Copy details");
   let cameras = $state<{ id: string; name: string }[]>([]);
   let chosenCamera = $state("");
   let canScan = $state(true);
   let scanning = $state(false);
   let pasted = $state("");
 
+  let scanButton: HTMLButtonElement;
+  let pasteBox: HTMLInputElement;
   let video: HTMLVideoElement;
   let scanner: ScannerHandle | undefined;
-  /** Goes up with every new check, so a slow photo can't replace a newer result. */
+  /** Goes up with every new check, so a slow photo can’t replace a newer result. */
   let turn = 0;
 
   async function findCameras() {
@@ -52,10 +56,9 @@
       if (!cameras.some((camera) => camera.id && camera.id === chosenCamera)) {
         chosenCamera = pickRearCamera(devices) || cameras[0]!.id;
       }
-      if (!scanning) status = "Ready to scan.";
     } catch (error) {
       canScan = false;
-      status = "This browser can't use the camera here. Paste a link or choose a photo.";
+      status = "This browser can’t use the camera here. Paste a link or choose a photo.";
       log("Camera enumeration failed", describeError(error));
     }
   }
@@ -64,13 +67,7 @@
     scanner?.stop();
     scanner = undefined;
     scanning = false;
-    onbegin();
     return ++turn;
-  }
-
-  function found(texts: string[]) {
-    status = texts.length > 1 ? `Found ${texts.length} QR codes.` : "QR code read.";
-    onfound(texts);
   }
 
   function start() {
@@ -85,7 +82,7 @@
       },
       onCodes(texts) {
         scanning = false;
-        found(texts);
+        onfound(texts);
       },
       onLog: log,
     });
@@ -103,9 +100,9 @@
     begin();
     if (!pasted.trim()) {
       status = "Paste a link first.";
+      pasteBox.focus();
       return;
     }
-    status = "Got it. See the result below.";
     onfound([pasted]);
   }
 
@@ -117,62 +114,125 @@
     if (!file) return;
 
     const mine = begin();
-    status = "Reading photo...";
+    status = "Reading photo…";
     let texts: string[] = [];
     let problem = "No QR code found in that photo. Try a closer, sharper one.";
     try {
       texts = await decodeImage(file);
     } catch (error) {
       log("Photo failed", describeError(error));
-      problem = error instanceof UnreadablePicture ? "That file can't be opened as a picture." : MESSAGES["reader-failed"];
+      problem = error instanceof UnreadablePicture ? "That file can’t be opened as a picture." : MESSAGES["reader-failed"];
     }
     if (mine !== turn) return;
-    if (texts.length) found(texts);
+    if (texts.length) onfound(texts);
     else status = problem;
   }
 
-  onMount(findCameras);
+  async function copyLogs() {
+    try {
+      await navigator.clipboard.writeText(logs.join("\n"));
+      copyLabel = "Copied";
+    } catch {
+      copyLabel = "Couldn’t copy. Select the text instead.";
+    }
+  }
+
+  onMount(() => {
+    void findCameras();
+    if (focusOnOpen) scanButton.focus();
+    return () => scanner?.stop();
+  });
 </script>
 
 <svelte:window onpagehide={stop} />
 
-<section class="panel">
-  <form class="paste" onsubmit={checkPasted}>
-    <label for="paste">Paste a link</label>
-    <input
-      id="paste"
-      type="text"
-      inputmode="url"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      placeholder="example.com/page"
-      bind:value={pasted}
-    />
-    <button type="submit">Check</button>
-  </form>
+{#snippet corner(place: string)}
+  <svg class={["finder__corner", place]} viewBox="0 0 56 56" aria-hidden="true">
+    <path d="M4 4h48v48H4z" fill="none" stroke="#fff" stroke-width="8" />
+    <path d="M18 18h20v20H18z" fill="#fff" />
+  </svg>
+{/snippet}
 
-  <label class="photo">
-    Choose a photo
-    <input class="visually-hidden" type="file" accept="image/*" onchange={checkPhoto} />
-  </label>
-</section>
+<svelte:head>
+  <meta name="theme-color" content="#0a4da6" />
+</svelte:head>
 
-<section class="panel">
-  <div class="panel__controls">
-    <label for="cameraSelect">Camera</label>
-    <select id="cameraSelect" bind:value={chosenCamera} disabled={scanning}>
-      {#each cameras as camera}
-        <option value={camera.id}>{camera.name}</option>
-      {/each}
-    </select>
-    <button type="button" disabled={scanning || !canScan} onclick={start}>Start</button>
-    <button type="button" disabled={!scanning} onclick={stop}>Stop</button>
+<main class="screen">
+  <div class="board board--info">
+    <div class="board__inner">
+      <p class="brand" translate="no">
+        <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true">
+          <path d="M2 2h7v7H2zM13 2h7v7h-7zM2 13h7v7H2z" />
+          <path d="M13 16l3 4 5-8" stroke="var(--yellow)" />
+        </svg>
+        QReader
+      </p>
+      <h1>Check it before you open it</h1>
+
+      <div class={["finder", { "finder--on": scanning }]}>
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video bind:this={video} muted playsinline aria-label="Camera view"></video>
+        {@render corner("")}
+        {@render corner("finder__corner--right")}
+        {@render corner("finder__corner--bottom")}
+        <svg class="finder__corner finder__corner--open" viewBox="0 0 56 56" aria-hidden="true">
+          <path d="M52 8v44H8" fill="none" stroke="var(--yellow)" stroke-width="8" />
+        </svg>
+        <button bind:this={scanButton} type="button" class="button button--sign" hidden={scanning} disabled={!canScan} onclick={start}>
+          Scan a QR code
+        </button>
+      </div>
+
+      <p id="status" class="status" role="status">{status}</p>
+      <div class="camera">
+        {#if scanning}
+          <button type="button" class="button button--sign" onclick={stop}>Stop</button>
+        {/if}
+        {#if cameras.length > 1}
+          <label for="camera">Camera</label>
+          <select id="camera" bind:value={chosenCamera} onchange={() => scanning && start()}>
+            {#each cameras as camera}
+              <option value={camera.id}>{camera.name}</option>
+            {/each}
+          </select>
+        {/if}
+      </div>
+    </div>
   </div>
-  <div class="panel__status" id="status" role="status">{status}</div>
-</section>
 
-<section class="viewer">
-  <!-- svelte-ignore a11y_media_has_caption -->
-  <video bind:this={video} muted playsinline></video>
-</section>
+  <div class="details">
+    <div class="details__inner">
+      <form class="paste" onsubmit={checkPasted}>
+        <label for="paste">Paste a link</label>
+        <input
+          bind:this={pasteBox}
+          bind:value={pasted}
+          id="paste"
+          name="link"
+          type="text"
+          inputmode="url"
+          enterkeyhint="go"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="example.com/page…"
+        />
+        <button type="submit" class="button">Check</button>
+      </form>
+
+      <label class="button button--quiet photo">
+        Choose a photo of a QR code
+        <input class="visually-hidden" type="file" accept="image/*" onchange={checkPhoto} />
+      </label>
+
+      <p class="note">The check runs on your device. We don’t open the link or send it anywhere.</p>
+
+      <details class="trouble">
+        <summary>Camera trouble?</summary>
+        <p>These details can help find the cause. They never include your links.</p>
+        <pre>{logs.join("\n")}</pre>
+        <button type="button" class="button button--quiet" onclick={copyLogs}>{copyLabel}</button>
+      </details>
+    </div>
+  </div>
+</main>

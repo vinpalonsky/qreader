@@ -4,12 +4,10 @@ import { photo } from "./qr";
 
 const status = (page: Page) => page.locator("#status");
 const result = (page: Page) => page.locator("#result");
-const kind = (page: Page) => page.locator("#kind");
 
 test.beforeEach(async ({ page }) => {
   await fakeCamera(page, { codes: [] });
   await page.goto("./");
-  await expect(status(page)).toHaveText("Ready to scan.");
 });
 
 test("checks a pasted link with the button", async ({ page }) => {
@@ -17,7 +15,6 @@ test("checks a pasted link with the button", async ({ page }) => {
   await page.getByRole("button", { name: "Check" }).click();
 
   await expect(result(page)).toHaveText("https://example.com/menu");
-  await expect(kind(page)).toHaveText("Link");
 });
 
 test("checks a pasted link with Enter", async ({ page }) => {
@@ -31,14 +28,13 @@ test("asks for a link when the box is empty", async ({ page }) => {
   await page.getByRole("button", { name: "Check" }).click();
 
   await expect(status(page)).toHaveText("Paste a link first.");
-  await expect(result(page)).toHaveText("Nothing checked yet.");
+  await expect(result(page)).toHaveCount(0);
 });
 
 test("reads a photo of a QR code", async ({ page }) => {
   await page.getByLabel("Choose a photo").setInputFiles(await photo(page, ["https://example.com/poster"]));
 
   await expect(result(page)).toHaveText("https://example.com/poster");
-  await expect(status(page)).toHaveText("QR code read.");
 });
 
 test("reads a small code in a large phone photo", async ({ page }) => {
@@ -52,9 +48,7 @@ test("reads the same photo twice", async ({ page }) => {
   const poster = await photo(page, ["https://example.com/poster"]);
   await page.getByLabel("Choose a photo").setInputFiles(poster);
   await expect(result(page)).toHaveText("https://example.com/poster");
-  await page.getByLabel("Paste a link").fill("other.example");
-  await page.getByRole("button", { name: "Check" }).click();
-  await expect(result(page)).toHaveText("https://other.example/");
+  await page.getByRole("button", { name: "Check another" }).click();
   await page.getByLabel("Choose a photo").setInputFiles(poster);
 
   await expect(result(page)).toHaveText("https://example.com/poster");
@@ -73,17 +67,17 @@ test("asks which code to check when a photo has several", async ({ page }) => {
   await expect(result(page)).toHaveText("https://a.example/");
 });
 
-test("says when a file isn't a picture", async ({ page }) => {
+test("says when a file isn’t a picture", async ({ page }) => {
   await page
     .getByLabel("Choose a photo")
     .setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
 
-  await expect(status(page)).toHaveText("That file can't be opened as a picture.");
+  await expect(status(page)).toHaveText("That file can’t be opened as a picture.");
 });
 
 test("pasting a link turns the camera off", async ({ page }) => {
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(status(page)).toHaveText("Looking for a QR code...");
+  await page.getByRole("button", { name: "Scan a QR code" }).click();
+  await expect(status(page)).toHaveText("Looking for a QR code…");
   await page.getByLabel("Paste a link").fill("example.com");
   await page.getByRole("button", { name: "Check" }).click();
 

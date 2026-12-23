@@ -1,94 +1,49 @@
 <script lang="ts">
-  import { tick } from "svelte";
-  import { checkAddress } from "../engine/checks";
   import { parseInput } from "../engine/parse";
   import type { ParsedInput } from "../engine/types";
-  import { describeError } from "./camera";
+  import Choose from "./Choose.svelte";
   import Start from "./Start.svelte";
+  import Verdict from "./Verdict.svelte";
 
-  let status = $state("Idle");
   let checked = $state.raw<ParsedInput>();
-  let findings = $derived(checked?.kind === "link" ? checkAddress(checked.url) : undefined);
-  let choices = $state<string[]>([]);
-  let logs = $state(["Ready."]);
-  let logBox: HTMLPreElement;
+  let choices = $state.raw<string[]>([]);
+  let logs = $state<string[]>([]);
+  let hasReturned = $state(false);
 
-  async function log(message: string, detail?: string) {
-    const time = new Date().toLocaleTimeString();
-    logs.push(`[${time}] ${message}${detail ? ` - ${detail}` : ""}`);
-    await tick();
-    logBox.scrollTop = logBox.scrollHeight;
-  }
-
-  function begin() {
-    checked = undefined;
-    choices = [];
+  function log(message: string, detail?: string) {
+    logs.push(`[${new Date().toLocaleTimeString()}] ${message}${detail ? ` - ${detail}` : ""}`);
   }
 
   function found(texts: string[]) {
+    // Lets the phone's Back gesture return to the start. The link itself never goes into the address or history.
+    history.pushState({ away: true }, "");
     if (texts.length > 1) choices = texts;
-    else check(texts[0]!);
+    else checked = parseInput(texts[0]!);
   }
 
-  function check(text: string) {
+  function choose(text: string) {
     choices = [];
     checked = parseInput(text);
   }
 
-  async function copyLogs() {
-    try {
-      await navigator.clipboard.writeText(logs.join("\n"));
-      status = "Log copied.";
-    } catch (error) {
-      status = "Unable to copy log.";
-      log("Copy log failed", describeError(error));
-    }
+  function showStart() {
+    if (checked || choices.length) hasReturned = true;
+    checked = undefined;
+    choices = [];
+  }
+
+  function again() {
+    if (history.state?.away) history.back();
+    else showStart();
   }
 </script>
 
-<main class="app">
-  <header class="app__header">
-    <h1>QReader Mobile</h1>
-    <p>Scan a QR code, paste a link or choose a photo.</p>
-  </header>
+<svelte:window onpopstate={showStart} />
 
-  <Start bind:status onbegin={begin} onfound={found} {log} />
-
-  {#if choices.length}
-    <section class="panel choices">
-      <h2>Which one do you want to check?</h2>
-      {#each choices as text}
-        <button type="button" onclick={() => check(text)}>{text}</button>
-      {/each}
-    </section>
-  {/if}
-
-  <section class="result">
-    <h2>Result</h2>
-    {#if checked}
-      <p id="kind">{checked.kind === "link" ? "Link" : checked.label}</p>
-    {/if}
-    <pre id="result">{checked ? (checked.kind === "link" ? checked.url.href : checked.raw) : "Nothing checked yet."}</pre>
-    {#if findings}
-      <div id="findings">
-        {#if findings.length}
-          <ul>
-            {#each findings as finding (finding.id)}
-              <li><strong>{finding.title}</strong> <span>{finding.detail}</span></li>
-            {/each}
-          </ul>
-        {:else}
-          <p>Nothing suspicious in the address. We only checked the address, not the website itself.</p>
-        {/if}
-      </div>
-    {/if}
-  </section>
-
-  <section class="logs">
-    <div class="logs__header">
-      <h2>Debug Log</h2>
-      <button type="button" onclick={copyLogs}>Copy</button>
-    </div>
-    <pre bind:this={logBox}>{logs.join("\n")}</pre>
-  </section>
-</main>
+{#if checked}
+  <Verdict input={checked} onagain={again} />
+{:else if choices.length}
+  <Choose texts={choices} onchoose={choose} onagain={again} />
+{:else}
+  <Start onfound={found} {log} {logs} focusOnOpen={hasReturned} />
+{/if}
