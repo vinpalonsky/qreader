@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
+Then open the address it prints. This also starts the server for the online checks, which the page doesn't use yet. It runs only on your computer and needs no Cloudflare account. Phones only allow the camera on secure (HTTPS) sites, so use the live site to test on a phone.
 
 ## Check your changes
 
@@ -36,6 +36,7 @@ Then open the address it prints. Phones only allow the camera on secure (HTTPS) 
 |---|---|
 | `src/web/` | The page (Svelte) |
 | `src/engine/` | The safety checks: plain logic, no network or page access |
+| `src/worker/` | The server for online checks (Cloudflare Workers). Not published yet |
 | `e2e/` | Browser tests |
 | `docs/` | Plans, design and ideas |
 

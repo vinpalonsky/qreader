@@ -34,7 +34,7 @@ Status: `todo`, `doing`, `done`
 | 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | done |
 | 6 | New UX/UI, with better visuals | Owner | Medium | High | done |
 | 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
-| 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | todo |
+| 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | done |
 | 3 | Online checks: redirects, domain age, certificate, threat lists | Owner | Medium | High | todo |
 | 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | todo |
 
