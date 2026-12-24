@@ -15,7 +15,14 @@
           registry of the site’s name gets that name.
         </li>
         <li>If a link seems to carry a personal code, we ask first.</li>
-        <li>To prevent abuse, we count checks per network address for a minute.</li>
+        <li>
+          “Look inside safely” opens the link in a remote browser at Cloudflare. It sends you a picture, and keeps neither the
+          link nor the picture.
+        </li>
+        <li>
+          To prevent abuse, we count checks per network address for a minute. Looks are counted for a day with a scrambled code,
+          which we then delete.
+        </li>
         <li>No cookies, ads or tracking.</li>
         <li>Cloudflare hosts QReader, so it can see that you visited.</li>
       </ul>

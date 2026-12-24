@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { carriesPersonalCode, judge, type Journey, type OnlineAnswers } from "./online";
+import { addLook, carriesPersonalCode, judge, movedTo, type Journey, type OnlineAnswers, type Sight } from "./online";
 
 const NOW = new Date("2026-12-23T12:00:00Z");
 const arrived = (...steps: string[]): Journey => ({ ending: "arrived", status: 200, steps });
@@ -177,4 +177,92 @@ describe("carriesPersonalCode", () => {
     "https://help.shop.com/how-to-reset-my-password",
     "https://maps.google.com/?q=40.4168,-3.7038&zoom=15",
   ])("no: %s", (address) => expect(carriesPersonalCode(new URL(address))).toBe(false));
+});
+
+describe("what the remote browser saw", () => {
+  const url = "https://citylibrary.org/";
+  const saw = (sight: Partial<Sight>, address = url, extra: OnlineAnswers = {}) =>
+    allGood(address, { sight: { ending: "seen", finalUrl: address, asksFor: [], ...sight }, ...extra });
+
+  test("a harmless page changes nothing", () => {
+    expect(found(url, saw({}))).toEqual(found(url, allGood(url)));
+  });
+
+  test.each<[string, string, Partial<Sight>, string]>([
+    ["a password on an old site", url, { asksFor: ["password"] }, "info asks-password"],
+    ["a card on an old site", url, { asksFor: ["card"] }, "info asks-card"],
+    ["a password on a misspelled brand", "https://paypaal.com/", { asksFor: ["password"] }, "strong asks-password"],
+    ["an app", url, { file: "apk" }, "medium risky-file"],
+    ["another file", url, { file: "zip" }, "weak starts-download"],
+    ["a bad certificate", url, { ending: "unreachable", finalUrl: undefined, certificate: "invalid" }, "medium bad-certificate"],
+    ["a script leading into a private network", url, { refused: "not-public" }, "strong leads-inside"],
+    ["a login page that calls itself PayPal", url, { asksFor: ["password"], title: "PayPal: Log in" }, "medium borrows-name"],
+    ["a card form that calls itself Netflix", url, { asksFor: ["card"], title: "Update your payment | NETFLIX" }, "medium borrows-name"],
+  ])("reports %s", (_, address, sight, finding) => {
+    expect(found(address, saw(sight, address))).toContain(finding);
+  });
+
+  test("doesn't call a form normal on a page that borrows a name", () => {
+    expect(found(url, saw({ asksFor: ["password"], title: "PayPal" })).join()).not.toContain("asks-password");
+  });
+
+  test("a password or card on a new site is suspicious", () => {
+    const answers = saw({ asksFor: ["password", "card"] }, url, { age: { registered: "2026-12-20" } });
+    expect(found(url, answers)).toEqual(expect.arrayContaining(["medium asks-password", "medium asks-card"]));
+  });
+
+  test.each<[string, string, Partial<Sight>]>([
+    ["the brand's own site", "https://www.paypal.com/signin", { asksFor: ["password"], title: "Log in to PayPal" }],
+    ["an article about the brand", url, { title: "How to use PayPal" }],
+    ["a name inside another word", url, { asksFor: ["password"], title: "Paypalooza" }],
+  ])("doesn't accuse %s of borrowing a name", (_, address, sight) => {
+    expect(found(address, saw(sight, address)).join()).not.toContain("borrows-name");
+  });
+
+  test("counts even when every other check failed", () => {
+    const answers = addLook({}, { ending: "seen", finalUrl: url, asksFor: [], file: "apk" });
+    expect(verdict(url, answers)).toMatchObject({ level: "suspicious", notRun: ["google", "urlhaus"] });
+  });
+
+  test("a certificate problem replaces 'couldn't reach'", () => {
+    const answers = saw({ ending: "unreachable", certificate: "invalid" }, url, { journey: { ending: "unreachable", steps: [url] } });
+    expect(found(url, answers).filter((f) => /unreachable|certificate/.test(f))).toEqual(["medium bad-certificate"]);
+  });
+
+  test.each(["busy", "failed", "visitor-used-up", "all-used-up", "unreachable"] as const)("a look that ends %s doesn't change the verdict", (ending) => {
+    expect(verdict(url, allGood(url, { sight: { ending, asksFor: [] } }))).toEqual(verdict(url, allGood(url)));
+  });
+});
+
+describe("addLook", () => {
+  const first = "https://citylibrary.org/";
+  const before = allGood(first);
+  const sight = (finalUrl: string): Sight => ({ ending: "seen", finalUrl, asksFor: ["password"] });
+  const clean = { google: [], urlhaus: "clear" } as const;
+
+  test("keeps the answers when the page stayed where we expected", () => {
+    expect(movedTo(before, sight(`${first}#top`))).toBeUndefined();
+    expect(addLook(before, sight(first))).toEqual({ ...before, sight: sight(first) });
+  });
+
+  test("judges the page a script led to", () => {
+    const end = "https://paypal.com.account-check.com/";
+    expect(movedTo(before, sight(end))).toBe(end);
+    const after = addLook(before, sight(end), { age: { registered: "2026-12-22" }, threats: { ...clean, google: [] } });
+    expect(after.journey).toEqual(arrived(first, end));
+    expect(found(first, after)).toEqual(expect.arrayContaining(["strong imitates-brand", "medium site-age", "info leads-elsewhere"]));
+  });
+
+  test("a later clean answer never hides an earlier warning, and a missing one isn't clean", () => {
+    const end = "https://other.org/";
+    const warned = { ...before, threats: { google: ["scam" as const], urlhaus: "active" as const } };
+    expect(addLook(warned, sight(end), { threats: { ...clean, google: [] } }).threats).toEqual({ google: ["scam"], urlhaus: "active" });
+    expect(addLook(warned, sight(end), {}).threats).toEqual({ google: ["scam"], urlhaus: "active" });
+    expect(verdict(first, addLook(before, sight(end), {})).notRun).toEqual(["google", "urlhaus"]);
+  });
+
+  test("a page we could open wasn't unreachable", () => {
+    const failed = { ...before, journey: { ending: "unreachable" as const, steps: [first] } };
+    expect(verdict(first, addLook(failed, sight(first))).notRun).toEqual([]);
+  });
 });

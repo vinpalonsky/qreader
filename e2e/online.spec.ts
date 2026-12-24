@@ -5,15 +5,17 @@ interface Answers {
   check?: Answer;
   age?: Answer;
   threats?: Answer;
+  look?: Answer;
 }
 
 /** Stands in for the server. Returns what the page sent to it. */
-async function server(page: Page, { check, age, threats }: Answers = {}) {
+async function server(page: Page, { check, age, threats, look }: Answers = {}) {
   const sent: { path: string; body: { url?: string; urls?: string[] } }[] = [];
   const answers: Record<string, Answer> = {
     check: check ?? "echo",
     age: age ?? { registered: "2001-01-13" },
     threats: threats ?? { google: [], urlhaus: "clear" },
+    look: look ?? "fail",
   } as Record<string, Answer>;
   await page.route("**/api/*", async (route) => {
     const path = new URL(route.request().url()).pathname.split("/").pop()!;
@@ -162,7 +164,7 @@ test("a late answer can't change the next check", async ({ page }) => {
 test("tells screen readers when the check ends", async ({ page }) => {
   await server(page);
   await check(page, "https://citylibrary.org/");
-  await expect(page.getByRole("status")).toHaveText("Check finished: No threats found");
+  await expect(page.getByRole("status").filter({ hasText: "Check finished" })).toHaveText("Check finished: No threats found");
 });
 
 test("explains what is sent, before the first check", async ({ page }) => {
@@ -173,4 +175,84 @@ test("explains what is sent, before the first check", async ({ page }) => {
     await expect(page.locator(".more").first()).toContainText(text);
   }
   await expect(page.getByText("send it anywhere")).toHaveCount(0);
+});
+
+/** One white pixel. */
+const PICTURE =
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AR//Z";
+const seen = (finalUrl: string, extra: object = {}) => ({ ending: "seen", finalUrl, asksFor: [], picture: PICTURE, ...extra });
+const lookButton = (page: Page) => page.getByRole("button", { name: "Look inside safely" });
+
+test("looks inside only when asked, and shows the picture", async ({ page }) => {
+  const sent = await server(page, { look: seen("https://citylibrary.org/", { certificate: { until: "2027-02-01" } }) });
+  await check(page, "https://citylibrary.org/");
+  await expect(title(page)).toHaveText("No threats found");
+  expect(sent.map(({ path }) => path)).not.toContain("look");
+
+  await lookButton(page).click();
+  const picture = page.getByRole("img", { name: "The page at citylibrary.org, as our remote browser saw it" });
+  await expect(picture).toBeVisible();
+  // Not blocked by our own content rules.
+  expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(1);
+  await expect(page.getByText("valid certificate until February 1, 2027")).toBeVisible();
+  await expect(page.getByText("Some scam sites hide from remote browsers")).toBeVisible();
+  await expect(title(page)).toHaveText("No threats found");
+  expect(sent.filter(({ path }) => path === "look")).toEqual([{ path: "look", body: { url: "https://citylibrary.org/" } }]);
+  expect(sent).toHaveLength(4);
+});
+
+test("a fake login page inside changes the verdict", async ({ page }) => {
+  await server(page, { look: seen("https://citylibrary.org/", { asksFor: ["password"], title: "Log in to PayPal" }) });
+  await check(page, "https://citylibrary.org/");
+  await lookButton(page).click();
+
+  await expect(title(page)).toHaveText("Suspicious");
+  await expect(page.locator("#findings")).toContainText("Uses the name PayPal");
+  await expect(openLink(page)).toHaveCount(0);
+});
+
+test("checks the page a script leads to", async ({ page }) => {
+  const sent = await server(page, { look: seen("https://paypal.com.account-check.com/", { asksFor: ["password"] }) });
+  await check(page, "https://citylibrary.org/");
+  await lookButton(page).click();
+
+  await expect(title(page)).toHaveText("Dangerous");
+  await expect(page.locator("#destination")).toHaveText("https://paypal.com.account-check.com/");
+  await expect(page.getByRole("img", { name: /account-check\.com/ })).toBeVisible();
+  expect(sent.at(-1)!.body).toEqual(expect.objectContaining({ urls: ["https://paypal.com.account-check.com/"] }));
+});
+
+test("waits for the look before offering to open the link", async ({ page }) => {
+  await server(page, { look: "hang" });
+  await check(page, "https://citylibrary.org/");
+  await expect(openLink(page)).toBeVisible();
+  await lookButton(page).click();
+
+  await expect(page.getByRole("button", { name: "Looking inside…" })).toBeDisabled();
+  await expect(openLink(page)).toHaveCount(0);
+});
+
+for (const [answer, message, canTryAgain] of [
+  [{ ending: "busy", asksFor: [] }, "The remote browser is busy", true],
+  ["fail", "The remote browser didn’t work this time", true],
+  [{ ending: "visitor-used-up", asksFor: [] }, "You’ve used your 3 looks for today", false],
+  [{ ending: "all-used-up", asksFor: [] }, "Today’s looks are used up", false],
+] as const) {
+  test(`explains why it couldn't look: ${message}`, async ({ page }) => {
+    await server(page, { look: answer });
+    await check(page, "https://citylibrary.org/");
+    await lookButton(page).click();
+
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(canTryAgain ? 1 : 0);
+    await expect(title(page)).toHaveText("No threats found");
+    await expect(openLink(page)).toBeVisible();
+  });
+}
+
+test("doesn't offer to look inside a link that is already dangerous", async ({ page }) => {
+  await server(page, { threats: { google: [], urlhaus: "active" } });
+  await check(page, "https://citylibrary.org/");
+  await expect(title(page)).toHaveText("Dangerous");
+  await expect(lookButton(page)).toHaveCount(0);
 });

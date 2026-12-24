@@ -464,7 +464,8 @@ h1:focus {
   }
 }
 
-.once {
+.once,
+.look {
   display: grid;
   gap: 10px;
   padding: 16px;
@@ -472,10 +473,34 @@ h1:focus {
   border-radius: 10px;
 }
 
-.once h2 {
+.once h2,
+.look h2 {
   margin: 0;
   font-size: 1.0625rem;
   line-height: 1.3;
+}
+
+.look p,
+.look figcaption {
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+.look figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.look img {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  border: 6px solid var(--asphalt);
+  border-radius: 18px;
+  outline: 1px solid var(--edge);
+  background: #fff;
 }
 
 .actions {

@@ -74,6 +74,13 @@ export function isBrandSite({ site, name, ending, isShared }: HostWords): boolea
   );
 }
 
+/** The brand a page calls itself in its title, when the page isn't on that brand's site. */
+export function brandInTitle(title: string, host: HostWords): Brand | undefined {
+  if (isBrandSite(host)) return undefined;
+  const words = ` ${title.toLowerCase().split(/[^\p{L}\p{N}]+/u).join(" ")} `;
+  return BRANDS.find((brand) => [brand.name.toLowerCase(), ...brand.words].some((name) => words.includes(` ${name} `)));
+}
+
 /** Writes `wells-fargo-login` as `wellsfargo-login`, so split names are recognized too. */
 function joinSplitBrands(text: string): string {
   return BRANDS.reduce((result, { hyphenated, words }) => {

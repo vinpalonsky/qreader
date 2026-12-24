@@ -1,3 +1,4 @@
+import { exports } from "cloudflare:workers";
 import { registeredOn } from "./age";
 import { followRedirects } from "./follow";
 import { visitorOf } from "./limits";
@@ -6,6 +7,7 @@ import { checkTarget } from "./target";
 import { askGoogle, askUrlhaus } from "./threats";
 
 export { SandboxAllowance } from "./allowance";
+export { Sandbox } from "./sandbox";
 
 /** Enough for a whole journey of the longest links we accept. */
 const LARGEST_REQUEST = 24 * 1024;
@@ -16,6 +18,7 @@ interface Question {
   /** Checked: public web addresses only. */
   urls: URL[];
   ownHost: string;
+  visitor: string;
   env: Env;
 }
 
@@ -37,6 +40,11 @@ const CHECKS: Record<string, (question: Question) => Promise<{ content: object; 
     ]);
     return { content: { google, urlhaus }, result: `google ${google ? "ok" : "failed"}, urlhaus ${urlhaus ? "ok" : "failed"}` };
   },
+  "/api/look": async ({ urls, ownHost, visitor }) => {
+    const sandbox = exports.Sandbox.get(exports.Sandbox.newUniqueId());
+    const sight = await sandbox.look(urls[0]!.href, ownHost, visitor);
+    return { content: sight, result: sight.ending };
+  },
 };
 
 export default {
@@ -48,7 +56,8 @@ export default {
     // Other websites can't spend our visitors' limits or use QReader as their own checker.
     if (request.headers.get("origin") !== origin) return refuse(403, "other-site");
     if (!request.headers.get("content-type")?.startsWith("application/json")) return refuse(415, "not-json");
-    const limit = await env.VISITOR_LIMIT.limit({ key: `${pathname} ${visitorOf(request)}` });
+    const visitor = visitorOf(request);
+    const limit = await env.VISITOR_LIMIT.limit({ key: `${pathname} ${visitor}` });
     if (!limit.success) return refuse(429, "too-many-checks");
 
     const body = await readUpTo(request.body, LARGEST_REQUEST);
@@ -63,7 +72,7 @@ export default {
     if (!urls.length) return refuse(422, "refused" in targets[0]! ? targets[0].refused : "not-public");
 
     const started = Date.now();
-    const { content, result } = await check({ urls, ownHost: hostname, env });
+    const { content, result } = await check({ urls, ownHost: hostname, visitor, env });
     // Privacy: never add the link, the site or the visitor here.
     console.log(JSON.stringify({ check: pathname, result, ms: Date.now() - started }));
     return answer(200, content);

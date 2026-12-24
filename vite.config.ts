@@ -3,25 +3,26 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig, type Plugin } from "vite";
 
 /** What the browser lets the page do. Anything not listed is blocked, so a checked link can't be sent to another site. */
-const ALLOWED = [
+const allowed = (isOnline: boolean) => [
   "default-src 'none'",
   "script-src 'self' 'wasm-unsafe-eval'", // The QR reader is WebAssembly.
   "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self'",
+  // The remote browser's picture arrives as data, inside our server's answer.
+  isOnline ? "img-src 'self' data:" : "img-src 'self'",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
 
 /** Only for the built page: the development server needs inline code to update the page live. */
-const lockDown: Plugin = {
+const lockDown = (isOnline: boolean): Plugin => ({
   name: "lock-down",
   apply: "build",
   transformIndexHtml: () => [
-    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: ALLOWED }, injectTo: "head-prepend" },
+    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: allowed(isOnline) }, injectTo: "head-prepend" },
   ],
-};
+});
 
 export default defineConfig(({ command, mode, isPreview }) => {
   const isDevelopment = command === "serve" && !isPreview;
@@ -31,6 +32,6 @@ export default defineConfig(({ command, mode, isPreview }) => {
     // GitHub Pages can't run our server. Until QReader moves to Cloudflare, only these versions check online.
     define: { __ONLINE__: isDevelopment || mode === "online" },
     build: { outDir: mode === "online" ? "dist-online" : "dist" },
-    plugins: [svelte(), lockDown, isDevelopment && cloudflare()],
+    plugins: [svelte(), lockDown(mode === "online"), isDevelopment && cloudflare()],
   };
 });

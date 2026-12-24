@@ -1,5 +1,6 @@
 import { siteOf } from "./address";
-import { checkAddress, worstFirst } from "./checks";
+import { checkAddress, isRiskyFile, worstFirst } from "./checks";
+import { brandInTitle } from "./lookalike";
 import type { Finding } from "./types";
 import { decideVerdict, type Check, type Verdict } from "./verdict";
 
@@ -31,11 +32,30 @@ export interface Threats {
   urlhaus?: "clear" | "active" | "past";
 }
 
+/** What a remote browser saw when it opened the link. */
+export interface Sight {
+  ending: "seen" | "refused" | "unreachable" | "failed" | "busy" | "visitor-used-up" | "all-used-up";
+  /** Why the browser didn't open the page, or a page it was sent on to. */
+  refused?: Refusal;
+  /** Where the browser ended, after any script sent it on. */
+  finalUrl?: string;
+  title?: string;
+  /** A JPEG in base64. */
+  picture?: string;
+  certificate?: { until: string } | "invalid";
+  /** What visible forms on the page ask for. */
+  asksFor: ("password" | "card")[];
+  /** The ending of a file it tried to download, such as "apk". */
+  file?: string;
+}
+
 /** What came back from the server. A missing answer means that check failed. */
 export interface OnlineAnswers {
   journey?: Journey;
   age?: Age;
   threats?: Threats;
+  /** Only when someone asked to look inside. */
+  sight?: Sight;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,9 +64,9 @@ const NEW_SITE = 30;
 
 /** Turns the address, and the server's answers if there are any, into one verdict. */
 export function judge(url: URL, answers: OnlineAnswers = {}, now = new Date()): Verdict {
-  const { journey, age, threats } = answers;
+  const { journey, age, threats, sight } = answers;
   const onDevice = checkAddress(url);
-  if (!journey && !age && !threats) return decideVerdict(onDevice, ["website"]);
+  if (!journey && !age && !threats && !sight) return decideVerdict(onDevice, ["website"]);
 
   const notRun: Check[] = [];
   if (!journey || !sawThePage(journey)) notRun.push("redirects");
@@ -58,11 +78,88 @@ export function judge(url: URL, answers: OnlineAnswers = {}, now = new Date()): 
     ...(journey ? followed(url, onDevice, journey) : onDevice),
     describeAge(age?.registered ?? undefined, now),
   ];
-  return decideVerdict(worstFirst(findings), notRun);
+  return decideVerdict(worstFirst(sight ? withSight(findings, sight) : findings), notRun);
+}
+
+/** Adds what the remote browser saw. A look that didn't work changes nothing: the page says so next to it. */
+function withSight(findings: Finding[], { asksFor, certificate, file, finalUrl, refused, title = "" }: Sight): Finding[] {
+  const has = (id: string, severity?: Finding["severity"]) => findings.some((f) => f.id === id && (!severity || f.severity === severity));
+  const seen: Finding[] = [];
+  const add = (severity: Finding["severity"], id: string, title: string, detail: string) => seen.push({ id, severity, title, detail });
+  const host = finalUrl ? siteOf(new URL(finalUrl)) : undefined;
+
+  if (asksFor.length && host) {
+    const imitates = has("imitates-brand") || has("misspells-brand");
+    const severity = imitates ? "strong" : has("site-age", "medium") ? "medium" : "info";
+    const why = imitates
+      ? "The address imitates a known brand, so this is probably a trap."
+      : severity === "medium"
+        ? "Be careful: the site is very new."
+        : `Normal for many sites. Type it only if you expected ${host.site}.`;
+    const brand = imitates ? undefined : brandInTitle(title, host);
+    if (brand) {
+      const wants = asksFor.map((kind) => (kind === "card" ? "card details" : "a password")).join(" and ");
+      add("medium", "borrows-name", `Uses the name ${brand.name}`, `The page asks for ${wants}, but as far as we know ${host.site} isn’t ${brand.name}’s site. Don’t type anything there.`);
+    } else {
+      if (asksFor.includes("password")) add(severity, "asks-password", "Asks for a password", why);
+      if (asksFor.includes("card")) add(severity, "asks-card", "Asks for card details", why);
+    }
+  }
+  if (file && isRiskyFile(`.${file}`)) {
+    add("medium", "risky-file", "Downloads an app or program", `It tried to save a .${file} file, which could harm your device. Install apps only from the official store.`);
+  } else if (file) {
+    add("weak", "starts-download", "Starts a download", file === "unknown" ? "It tried to save a file as soon as it opened." : `It tried to save a .${file} file as soon as it opened.`);
+  }
+  if (certificate === "invalid") {
+    add("medium", "bad-certificate", "Can’t prove its identity", "Its security certificate isn’t valid, so someone could be pretending to be this site.");
+  }
+  if (refused === "not-public") seen.push(LEADS_INSIDE);
+  return merge(certificate === "invalid" ? findings.filter(({ id }) => id !== "unreachable") : findings, seen);
+}
+
+const withoutHash = (address: string) => address.split("#")[0];
+
+/** The page where the remote browser ended, when that isn't the one we already checked. */
+export function movedTo({ journey }: OnlineAnswers, { finalUrl }: Sight): string | undefined {
+  const expected = journey?.steps.at(-1);
+  return finalUrl && withoutHash(finalUrl) !== withoutHash(expected ?? "") ? finalUrl : undefined;
+}
+
+/** Adds a look to the earlier answers. If a script led to another page, `more` has the checks of that page. */
+export function addLook(answers: OnlineAnswers, sight: Sight, more: Pick<OnlineAnswers, "age" | "threats"> = {}): OnlineAnswers {
+  const { journey } = answers;
+  const end = movedTo(answers, sight);
+  if (end) {
+    return {
+      journey: { ending: "arrived", status: 200, steps: [...(journey?.steps ?? []), end] },
+      age: more.age,
+      threats: worstOf(answers.threats, more.threats),
+      sight,
+    };
+  }
+  // Our server couldn't open it, but the browser did.
+  const wasOpened = sight.finalUrl && journey && journey.ending !== "arrived";
+  return { ...answers, ...(wasOpened && { journey: { ...journey, ending: "arrived" as const, status: 200 } }), sight };
+}
+
+/** Any warning counts, but a list is only clean when it was asked about both. */
+function worstOf(a: Threats = {}, b: Threats = {}): Threats {
+  const warnings = [...new Set([...(a.google ?? []), ...(b.google ?? [])])];
+  const google = warnings.length || (a.google && b.google) ? warnings : undefined;
+  const states = [a.urlhaus, b.urlhaus];
+  const urlhaus = states.includes("active") ? "active" : states.includes("past") ? "past" : states.includes(undefined) ? undefined : "clear";
+  return { ...(google && { google }), ...(urlhaus && { urlhaus }) };
 }
 
 /** Sites that turn our server away may treat visitors differently, so that isn't a complete check. */
 const sawThePage = ({ ending, status = 0 }: Journey) => ending === "arrived" && (status < 400 || status === 404 || status === 410);
+
+const LEADS_INSIDE: Finding = {
+  id: "leads-inside",
+  severity: "strong",
+  title: "Leads into a private network",
+  detail: "It tries to reach devices on your own network, such as your router. Normal links never do this.",
+};
 
 /** The address findings, updated with where the link really leads. */
 function followed(url: URL, onDevice: Finding[], { ending, refused, status, steps }: Journey): Finding[] {
@@ -71,15 +168,7 @@ function followed(url: URL, onDevice: Finding[], { ending, refused, status, step
 
   if (ending === "refused" && steps.length > 1) {
     if (refused === "not-public") {
-      return [
-        ...onDevice,
-        {
-          id: "leads-inside",
-          severity: "strong",
-          title: "Leads into a private network",
-          detail: "It tries to reach devices on your own network, such as your router. Normal links never do this.",
-        },
-      ];
+      return [...onDevice, LEADS_INSIDE];
     }
     return merge(onDevice, checkAddress(last));
   }

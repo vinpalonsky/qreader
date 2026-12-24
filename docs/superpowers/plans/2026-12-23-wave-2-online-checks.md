@@ -101,13 +101,27 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 
 ### Task 9: Sandbox (idea 4)
 
-**Files:** Create `src/worker/sandbox.ts` with tests, `src/web/Preview.svelte`. Modify `cloudflare.config.ts`, `src/worker/index.ts`, `src/engine/online.ts`.
+**Files:** Create `src/worker/sandbox.ts` (gets and closes a browser), `visit.ts` (the visit), `devtools.ts`, `forms.ts`, `src/web/Preview.svelte`, `e2e/sandbox/`. Modify `cloudflare.config.ts`, `src/worker/index.ts`, `src/engine/online.ts`.
 
-**Interfaces, consumes:** `SandboxAllowance.take`, `checkTarget`. **Produces:** `POST /api/look -> { screenshot, finalUrl, certificate, asksFor: ("password" | "card" | "download")[] }`
+**Interfaces, consumes:** `SandboxAllowance.take`, `checkTarget`. **Produces:** `POST /api/look -> Sight` (see `src/engine/online.ts`)
 
-- [ ] Every request the remote page makes passes `checkTarget`; downloads are blocked and reported; it never types or clicks
-- [ ] A password or card form on a site that imitates a brand is strong; on another new site, medium
-- [ ] The result says some scam sites hide from automated browsers
+- [x] Every request the remote page makes passes `checkTarget`; downloads are blocked and reported; it never types or clicks
+- [x] A password or card form on a site that imitates a brand is strong; on another new site, medium
+- [x] The result says some scam sites hide from automated browsers
+- [ ] Try it with Cloudflare's own browser
+
+**Decided while building:**
+- The visitor presses "Look inside safely". Looking at every link would use up the free 10 minutes at once. Links already known to be dangerous get no look.
+- It speaks Chrome's own control language directly, without an extra package. That allows checking every request.
+- A look runs in a Durable Object. A busy page takes about 50 ms of computing, and a normal request gets 10 ms.
+- A page can't open direct connections (WebSocket, WebRTC, WebTransport), because those can't be checked. Service workers never start.
+- New: a page that asks for a password or card and calls itself a known brand, on another site, is medium.
+- If a script leads to another page, that page's address, age and threat lists are checked too.
+- Only a certificate's end date is shown. The issuer's name, such as "YE1", means nothing to most people.
+
+**Verified (2026-12-23):** 31 tests with a real Chrome against hostile pages on this computer. Copies without the guards fail them. Real visits to Wikipedia, GitHub's login and BBC News work, and an expired certificate is noticed.
+
+**To check in Task 10:** newer versions of Chrome refuse pages without https. If Cloudflare's does too, those get no picture.
 
 ### Task 10: Launch on Cloudflare (idea 7)
 

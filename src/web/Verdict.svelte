@@ -4,7 +4,8 @@
   import type { ParsedInput, Severity } from "../engine/types";
   import type { Check } from "../engine/verdict";
   import Address from "./Address.svelte";
-  import { askServer } from "./ask-server";
+  import { askServer, lookInside } from "./ask-server";
+  import Preview from "./Preview.svelte";
   import Sign, { type SignKind } from "./Sign.svelte";
 
   let { input, onagain }: { input: ParsedInput; onagain(): void } = $props();
@@ -19,6 +20,7 @@
 
   let online = $state<"off" | "ask-first" | "checking" | "done">("off");
   let answers = $state.raw<OnlineAnswers>({});
+  let isLooking = $state(false);
   const leaving = new AbortController();
 
   let verdict = $derived(link && judge(link, answers));
@@ -30,7 +32,9 @@
   );
   // The green sign needs a complete check. Until then, a clean address only gets an information sign.
   let kind: SignKind = $derived(!verdict || (verdict.level === "clear" && verdict.notRun.length) ? "info" : verdict.level);
-  let canOpen = $derived(verdict?.level === "clear" && isWebsite && online !== "checking");
+  let canOpen = $derived(verdict?.level === "clear" && isWebsite && online !== "checking" && !isLooking);
+  // There are only a few looks a day, so none for links that are already known to be dangerous.
+  let canLook = $derived(online === "done" && (verdict?.level !== "dangerous" || Boolean(answers.sight)));
 
   async function checkOnline() {
     online = "checking";
@@ -38,6 +42,14 @@
     if (leaving.signal.aborted) return;
     answers = all;
     online = "done";
+  }
+
+  async function look() {
+    isLooking = true;
+    const all = await lookInside(link!, answers, leaving.signal);
+    if (leaving.signal.aborted) return;
+    answers = all;
+    isLooking = false;
   }
 
   // The same colors as in theme.css.
@@ -161,7 +173,11 @@
             {/each}
           {/if}
         </ul>
-        <p class="visually-hidden" role="status">{online === "done" ? `Check finished: ${verdict.headline}` : ""}</p>
+        <p class="visually-hidden" role="status">{online === "done" && !isLooking ? `Check finished: ${verdict.headline}` : ""}</p>
+      {/if}
+
+      {#if canLook}
+        <Preview sight={answers.sight} {isLooking} onlook={look} />
       {/if}
 
       <div class="actions">

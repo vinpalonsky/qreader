@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 /** The page as published today, and the page with online checks. Their server is simulated in the tests. */
 const PAGES = [
-  { name: "page", port: 4173, outDir: "dist", testIgnore: /online\.spec/ },
-  { name: "online", port: 4174, outDir: "dist-online", testMatch: /online\.spec/ },
+  { name: "page", port: 4173, outDir: "dist", testIgnore: [/online\.spec/, /sandbox\//] },
+  { name: "online", port: 4174, outDir: "dist-online", testMatch: /(online|sandbox\/.*)\.spec/ },
 ];
 
 export default defineConfig({

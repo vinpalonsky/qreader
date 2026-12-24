@@ -5,6 +5,8 @@ import type { Finding, Severity } from "./types";
 
 const RUNS_CODE = ["javascript:", "data:", "vbscript:"];
 const RISKY_FILE = /\.(apk|xapk|exe|scr|msi|msix|appx|bat|cmd|vbs|ps1|hta|jar|lnk|iso|dmg|pkg)$/i;
+/** For a name or address that ends in a dot and one of these. */
+export const isRiskyFile = (name: string) => RISKY_FILE.test(name);
 
 /** Services that turn any link into a short one. */
 const SHORTENERS = new Set([
