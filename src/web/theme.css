@@ -547,6 +547,14 @@ h1:focus {
     padding: 48px;
   }
 
+  /* Long details scroll past the sign. */
+  .board {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    min-height: 100svh;
+  }
+
   .answer {
     flex-direction: column;
     align-items: flex-start;

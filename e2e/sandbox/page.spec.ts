@@ -31,6 +31,14 @@ test("shows a fake login page that a real remote browser visited", async ({ page
   const picture = page.getByRole("img", { name: /city-events\.org/ });
   await expect(picture).toBeVisible();
   expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(300);
+
+  // On a wide screen the picture makes the page long. The verdict must stay in view all the way.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const end of [0, 1e6]) {
+    await page.evaluate((y) => scrollTo(0, y), end);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".board .sign")).toBeInViewport({ ratio: 1 });
+  }
   if (process.env.SHOTS) {
     for (const [name, width, height] of [["phone", 390, 844], ["wide", 1280, 800]] as const) {
       for (const colorScheme of ["light", "dark"] as const) {
