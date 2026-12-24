@@ -33,7 +33,7 @@ Status: `todo`, `doing`, `done`
 | 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | done |
 | 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | done |
 | 6 | New UX/UI, with better visuals | Owner | Medium | High | done |
-| 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | live since 2026-12-24 at https://qreader.vpalonsky.workers.dev/; redirect ready, not published |
+| 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | done: https://qreader.vpalonsky.workers.dev/ |
 | 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | done |
 | 3 | Online checks: redirects, domain age, threat lists (certificate details come with the sandbox) | Owner | Medium | High | done |
 | 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | done |

@@ -131,7 +131,7 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 - [x] Real security headers (idea 22), from `HEADERS` in `vite.config.ts`
 - [x] Deploy, after approval: https://qreader.vpalonsky.workers.dev/
 - [x] The privacy notice names the new host
-- [ ] The GitHub Pages address redirects to the new one: ready in `moved/`, published by the next push to `main`
+- [x] The GitHub Pages address redirects to the new one, from `moved/`
 - [ ] After the launch: remove the version without a server, if nothing needs it any more
 
 **Decided while building:**
