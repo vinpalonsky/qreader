@@ -127,13 +127,17 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 
 ### Task 10: Launch on Cloudflare (idea 7)
 
-- [ ] The owner creates a free Cloudflare account and enters the keys
+- [x] The owner has a free Cloudflare account; the keys were sent from `.dev.vars` with the first launch
 - [x] Real security headers (idea 22), from `HEADERS` in `vite.config.ts`
-- [ ] Deploy, after approval
-- [ ] The GitHub Pages address redirects to the new one; the privacy notice names the new host
+- [x] Deploy, after approval: https://qreader.vpalonsky.workers.dev/
+- [x] The privacy notice names the new host
+- [ ] The GitHub Pages address redirects to the new one: ready in `moved/`, published by the next push to `main`
 - [ ] After the launch: remove the version without a server, if nothing needs it any more
 
 **Decided while building:**
 - `vite build` makes the version for Cloudflare. The browser tests run against that same build.
-- The owner runs the first deploy, because it uploads the two keys: `npx cf deploy --secrets-file .dev.vars`. Later deploys keep them.
+- The sign-in asks for 4 permissions instead of the default 477.
+- The first launch sent the keys with `--secrets-file .dev.vars`. Later ones keep them.
 - The redirect comes last, once the new address works.
+
+**Verified live (2026-12-24):** security headers, refusals of private addresses and other sites, redirects, age, both threat lists, and looks at GitHub's login and Wikipedia (3 s). "Busy" works and costs nobody a look: the free plan opens one new browser every 20 seconds for everyone together.

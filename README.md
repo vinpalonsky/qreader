@@ -2,13 +2,13 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** you can scan a QR code, paste a link or choose a photo, and get a verdict on its address, with reasons, without opening it. Online checks of the website (where it leads, its age and threat lists) work on your computer and will be published with the move to Cloudflare. So will the sandbox, which opens a link in a remote browser and shows a picture; it works with Cloudflare's local tools. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
-Live site: https://vinpalonsky.github.io/qreader/
+Live site: https://qreader.vpalonsky.workers.dev/
 
 ## Privacy
 
-**On the published page,** checks run in the visitor's browser. Links, QR codes and photos are never sent or saved, and there are no cookies, ads or tracking. The page also tells the browser to block contact with any other site (see `allowed` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
+**On your device:** QR codes and photos never leave it. There are no cookies, ads or tracking. The page also tells the browser to block contact with any other site (see `allowed` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
 
 **With online checks,** the link goes to QReader's server, which visits it and doesn't store or log it. URLhaus gets the full link, Google Safe Browsing gets only the first 4 bytes of each fingerprint, and the registry of the site's name gets that name. Links that seem to carry a personal code are checked only after asking, and links that already look dangerous aren't visited. `e2e/online.spec.ts` tests this.
 
@@ -63,3 +63,16 @@ Phones only allow the camera on secure (HTTPS) sites, so use the live site to te
 ## Publishing
 
 When a change reaches `main`, GitHub Actions runs every check above and publishes the page to GitHub Pages only if they all pass.
+
+## Publish it
+
+The website runs on Cloudflare's free plan. Sign in once with only the access it needs, then publish:
+
+```bash
+npx cf auth login --scopes workers-scripts.read workers-scripts.write account-settings.read user-details.read
+npx cf deploy
+```
+
+The keys stay at Cloudflare between launches. To change them, edit `.dev.vars` and add `--secrets-file .dev.vars`.
+
+A push to `main` runs all tests on GitHub and publishes only `moved/`, the redirect from the old address.

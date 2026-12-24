@@ -62,3 +62,12 @@ test("publishes neither keys nor settings", async ({ request }) => {
     expect((await request.get(`./${file}`)).status(), file).toBe(404);
   }
 });
+
+test("the old address leads to the new one", async ({ page }) => {
+  const [oldAddress, newAddress] = ["https://vinpalonsky.github.io/qreader/", "https://qreader.vpalonsky.workers.dev/"];
+  await page.route(oldAddress, (route) => route.fulfill({ path: "moved/index.html" }));
+  await page.route(newAddress, (route) => route.fulfill({ contentType: "text/html", body: "New home" }));
+  await page.goto(oldAddress);
+  await expect(page).toHaveURL(newAddress);
+  await expect(page.getByText("New home")).toBeVisible();
+});

@@ -33,10 +33,11 @@ Status: `todo`, `doing`, `done`
 | 10 | Replace ZXing from an outside site with self-hosted `zxing-wasm` | Claude | Medium | High | done |
 | 20 | Private by default: no link logging, clear notice of what is sent where | Claude | Easy | High | done |
 | 6 | New UX/UI, with better visuals | Owner | Medium | High | done |
-| 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
+| 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | live since 2026-12-24 at https://qreader.vpalonsky.workers.dev/; redirect ready, not published |
 | 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | done |
 | 3 | Online checks: redirects, domain age, threat lists (certificate details come with the sandbox) | Owner | Medium | High | done |
 | 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | done |
+| 22 | Security headers that block unapproved scripts and stop other sites from embedding the page | Claude | Easy | Medium | done |
 
 ## Future improvements (not chosen yet)
 
@@ -63,7 +64,6 @@ Status: `todo`, `doing`, `done`
 
 | # | Idea | Difficulty | Impact | Notes |
 |---|---|---|---|---|
-| 22 | Security headers that block unapproved scripts (started in step 6: the page already blocks scripts from and contact with other sites; real headers would add rules such as blocking other sites from embedding the page) | Easy | Medium | Needs 7 |
 | 24 | Accuracy test set of known scam and normal links | Medium | High | Needs 2; measures missed threats and false alarms |
 | 25 | Block publishing when tests fail | Easy | Medium | Done together with 23 |
 | 26 | Docs cleanup: accurate README, license, remove the finished checklist | Easy | Low | |
