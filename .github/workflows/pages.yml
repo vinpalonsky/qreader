@@ -44,7 +44,7 @@ jobs:
         run: npm test
 
       - name: Build
-        run: npm run build
+        run: npm run build:offline
 
       - name: Browser tests
         run: npm run e2e

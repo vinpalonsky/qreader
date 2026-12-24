@@ -15,6 +15,31 @@ const allowed = (isOnline: boolean) => [
   "form-action 'none'",
 ].join("; ");
 
+/** Sent with every file. The page repeats the first rule inside itself, but only a header can forbid other sites to embed it. */
+const HEADERS = `/*
+  Content-Security-Policy: ${allowed(true)}; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# Their names change with their content.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+`;
+
+/** Cloudflare reads this file and doesn't publish it. */
+const sendHeaders: Plugin = {
+  name: "send-headers",
+  apply: "build",
+  applyToEnvironment: ({ name }) => name === "client",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "_headers", source: HEADERS });
+  },
+};
+
 /** Only for the built page: the development server needs inline code to update the page live. */
 const lockDown = (isOnline: boolean): Plugin => ({
   name: "lock-down",
@@ -24,14 +49,16 @@ const lockDown = (isOnline: boolean): Plugin => ({
   ],
 });
 
-export default defineConfig(({ command, mode, isPreview }) => {
-  const isDevelopment = command === "serve" && !isPreview;
+/**
+ * `vite build` makes the version for Cloudflare: page and server together, in `.cloudflare/output/`.
+ * `--mode offline` makes a page without a server, which checks only addresses. The browser tests use both.
+ */
+export default defineConfig(({ mode }) => {
+  const isOnline = mode !== "offline";
   return {
-    // Relative paths, so the page also works under github.io/qreader/.
     base: "./",
-    // GitHub Pages can't run our server. Until QReader moves to Cloudflare, only these versions check online.
-    define: { __ONLINE__: isDevelopment || mode === "online" },
-    build: { outDir: mode === "online" ? "dist-online" : "dist" },
-    plugins: [svelte(), lockDown(mode === "online"), isDevelopment && cloudflare()],
+    define: { __ONLINE__: isOnline },
+    build: isOnline ? {} : { outDir: "dist" },
+    plugins: [svelte(), lockDown(isOnline), isOnline && [sendHeaders, cloudflare()]],
   };
 });

@@ -44,8 +44,10 @@ Phones only allow the camera on secure (HTTPS) sites, so use the live site to te
 |---|---|
 | `npm run check` | Finds type errors |
 | `npm test` | Runs the fast logic tests |
-| `npm run build` | Builds the page into `dist/` |
-| `npm run e2e` | Tests the built page in Google Chrome, with a simulated camera and server |
+| `npm run build` | Builds the page and its server for Cloudflare, into `.cloudflare/output/` |
+| `npm run build:offline` | Builds the page without a server, into `dist/` |
+| `npm run e2e` | Builds both and tests them in Google Chrome, with a simulated camera and simulated answers. `launch.spec.ts` checks the real server and its security headers |
+| `npx cf deploy --dry-run` | Rehearses a launch on Cloudflare without uploading anything |
 | `npm run update-registries` | Refreshes the list of services that know a site's age |
 
 ## Where things are

@@ -128,5 +128,12 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 ### Task 10: Launch on Cloudflare (idea 7)
 
 - [ ] The owner creates a free Cloudflare account and enters the keys
-- [ ] Real security headers (idea 22), then deploy after approval
+- [x] Real security headers (idea 22), from `HEADERS` in `vite.config.ts`
+- [ ] Deploy, after approval
 - [ ] The GitHub Pages address redirects to the new one; the privacy notice names the new host
+- [ ] After the launch: remove the version without a server, if nothing needs it any more
+
+**Decided while building:**
+- `vite build` makes the version for Cloudflare. The browser tests run against that same build.
+- The owner runs the first deploy, because it uploads the two keys: `npx cf deploy --secrets-file .dev.vars`. Later deploys keep them.
+- The redirect comes last, once the new address works.

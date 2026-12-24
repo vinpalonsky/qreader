@@ -20,6 +20,8 @@ export default defineConfig({
       SandboxAllowance: exports.durableObject({ storage: "sqlite" }),
       Sandbox: exports.durableObject({ storage: "sqlite" }),
     },
+    // Only the newest version has an address.
+    previewUrls: false,
     observability: {
       enabled: true,
       // Privacy: these would record visitors' details and every address we visit.
