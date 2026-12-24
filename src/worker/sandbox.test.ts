@@ -8,39 +8,47 @@ const SEEN: Sight = { ending: "seen", finalUrl: "https://a.com/", asksFor: [] };
 /** Stands in for Cloudflare's remote browsers, and writes down what we ask of them. */
 function setUp({ free = 1, open = 0, turn = "ok" as "ok" | "visitor-used-up" | "all-used-up" } = {}) {
   const did: string[] = [];
+  const answers: Record<string, () => Response | Promise<Response>> = {
+    "GET /v1/limits": () => Response.json({ activeSessions: Array(open).fill({ id: "x" }), maxConcurrentSessions: 3, allowedBrowserAcquisitions: free }),
+    "POST /v1/devtools/browser?keep_alive=15000": () => Response.json({ sessionId: "s1" }),
+    "GET /v1/devtools/browser/s1": () => {
+      const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+      server.accept();
+      return new Response(null, { status: 101, webSocket: client });
+    },
+    "DELETE /v1/devtools/browser/s1": () => Response.json({ status: "closed" }),
+  };
   const browser = {
-    limits: async () => ({ activeSessions: Array(open).fill({ id: "x" }), maxConcurrentSessions: 3, allowedBrowserAcquisitions: free, timeUntilNextAllowedBrowserAcquisition: 0 }),
-    acquire: vi.fn(async () => (did.push("open"), { sessionId: "s1" })),
-    connectSession: vi.fn(async (sessionId: string) => ({
-      sessionId,
-      webSocket: {
-        fetch: async () => {
-          const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
-          server.accept();
-          server.addEventListener("close", () => void did.push("hang up"));
-          return new Response(null, { status: 101, webSocket: client });
-        },
-      },
-    })),
-    closeSession: vi.fn(async (id: string) => (did.push(`close ${id}`), { status: "closed" as const })),
+    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const { pathname, search } = new URL(request.url);
+      const question = `${request.method} ${pathname}${search}`;
+      did.push(question);
+      return answers[question]!();
+    },
   };
   const take = vi.fn(async () => (did.push("take"), turn));
   const visit = vi.fn(async () => (did.push("visit"), SEEN));
-  return { did, browser, take, visit };
+  return { did, answers, browser, take, visit };
 }
+const LIMITS = "GET /v1/limits";
+const OPEN = "POST /v1/devtools/browser?keep_alive=15000";
+const CONNECT = "GET /v1/devtools/browser/s1";
+const CLOSE = "DELETE /v1/devtools/browser/s1";
 const run = (tools: ReturnType<typeof setUp>) => look(new URL("https://a.com/"), "qreader.example.com", tools);
 
 describe("look", () => {
+  // Without "recording", Cloudflare doesn't record what the browser does.
   test("opens a browser, visits, and closes it", async () => {
     const tools = setUp();
     expect(await run(tools)).toEqual(SEEN);
-    expect(tools.did.filter((step) => step !== "hang up")).toEqual(["take", "open", "visit", "close s1"]);
+    expect(tools.did).toEqual([LIMITS, "take", OPEN, CONNECT, "visit", CLOSE]);
   });
 
-  test("never records what the browser does", async () => {
+  test("works when the open browsers aren't listed, as on our own computers", async () => {
     const tools = setUp();
-    await run(tools);
-    expect(tools.browser.acquire).toHaveBeenCalledWith(expect.objectContaining({ recording: false }));
+    tools.answers[LIMITS] = () => Response.json({ maxConcurrentSessions: 6, allowedBrowserAcquisitions: 6 });
+    expect(await run(tools)).toEqual(SEEN);
   });
 
   test.each([
@@ -49,39 +57,44 @@ describe("look", () => {
   ])("doesn't spend a visitor's look when %s", async (_, state) => {
     const tools = setUp(state);
     expect(await run(tools)).toEqual({ ending: "busy", asksFor: [] });
-    expect(tools.did).toEqual([]);
+    expect(tools.did).toEqual([LIMITS]);
   });
 
   test.each(["visitor-used-up", "all-used-up"] as const)("opens nothing when the allowance is %s", async (turn) => {
     const tools = setUp({ turn });
     expect(await run(tools)).toEqual({ ending: turn, asksFor: [] });
-    expect(tools.browser.acquire).not.toHaveBeenCalled();
+    expect(tools.did).toEqual([LIMITS, "take"]);
   });
 
   test("is busy when Cloudflare has no browser left after all", async () => {
     const tools = setUp();
-    tools.browser.acquire.mockRejectedValue(new Error("429"));
+    tools.answers[OPEN] = () => new Response("Rate limit exceeded", { status: 429 });
     expect(await run(tools)).toEqual({ ending: "busy", asksFor: [] });
-    expect(tools.browser.closeSession).not.toHaveBeenCalled();
+    expect(tools.did).not.toContain(CLOSE);
   });
 
-  test.each(["connectSession", "visit"] as const)("closes the browser when %s breaks", async (part) => {
+  test.each(["connection", "visit"])("closes the browser when the %s breaks", async (part) => {
     const tools = setUp();
-    (part === "visit" ? tools.visit : tools.browser.connectSession).mockRejectedValue(new Error("broken"));
+    if (part === "visit") tools.visit.mockRejectedValue(new Error("broken"));
+    else tools.answers[CONNECT] = () => new Response("not ready", { status: 500 });
     expect(await run(tools)).toEqual({ ending: "failed", asksFor: [] });
-    expect(tools.browser.closeSession).toHaveBeenCalledWith("s1");
+    expect(tools.did.at(-1)).toBe(CLOSE);
   });
 
   test("keeps the answer when closing breaks", async () => {
     const tools = setUp();
-    tools.browser.closeSession.mockRejectedValue(new Error("gone"));
+    tools.answers[CLOSE] = () => Promise.reject(new Error("gone"));
     expect(await run(tools)).toEqual(SEEN);
   });
 
-  test("fails quietly when the service is down", async () => {
+  test.each([
+    ["down", () => Promise.reject(new Error("down"))],
+    ["broken", () => new Response("oops", { status: 500 })],
+  ])("fails quietly when the service is %s", async (_, answer) => {
     const tools = setUp();
-    tools.browser.limits = () => Promise.reject(new Error("down"));
+    tools.answers[LIMITS] = answer;
     expect(await run(tools)).toEqual({ ending: "failed", asksFor: [] });
+    expect(tools.did).toEqual([LIMITS]);
   });
 });
 

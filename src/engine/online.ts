@@ -34,7 +34,7 @@ export interface Threats {
 
 /** What a remote browser saw when it opened the link. */
 export interface Sight {
-  ending: "seen" | "refused" | "unreachable" | "failed" | "busy" | "visitor-used-up" | "all-used-up";
+  ending: "seen" | "refused" | "unreachable" | "no-https" | "failed" | "busy" | "visitor-used-up" | "all-used-up";
   /** Why the browser didn't open the page, or a page it was sent on to. */
   refused?: Refusal;
   /** Where the browser ended, after any script sent it on. */

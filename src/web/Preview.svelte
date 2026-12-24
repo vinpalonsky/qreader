@@ -7,6 +7,7 @@
   const PROBLEMS: Record<Exclude<Sight["ending"], "seen">, string> = {
     refused: "This link leads somewhere our remote browser may not go.",
     unreachable: "The remote browser couldn’t open the site.",
+    "no-https": "The remote browser only opens pages with a protected connection (https). This one doesn’t have it.",
     failed: "The remote browser didn’t work this time.",
     busy: "The remote browser is busy. Try again in a minute.",
     "visitor-used-up": "You’ve used your 3 looks for today. You can look again tomorrow.",

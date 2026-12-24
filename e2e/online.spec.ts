@@ -235,6 +235,7 @@ test("waits for the look before offering to open the link", async ({ page }) => 
 for (const [answer, message, canTryAgain] of [
   [{ ending: "busy", asksFor: [] }, "The remote browser is busy", true],
   ["fail", "The remote browser didn’t work this time", true],
+  [{ ending: "no-https", asksFor: [] }, "The remote browser only opens pages with a protected connection", false],
   [{ ending: "visitor-used-up", asksFor: [] }, "You’ve used your 3 looks for today", false],
   [{ ending: "all-used-up", asksFor: [] }, "Today’s looks are used up", false],
 ] as const) {

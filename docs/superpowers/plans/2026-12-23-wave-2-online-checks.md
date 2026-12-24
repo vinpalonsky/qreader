@@ -108,7 +108,7 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 - [x] Every request the remote page makes passes `checkTarget`; downloads are blocked and reported; it never types or clicks
 - [x] A password or card form on a site that imitates a brand is strong; on another new site, medium
 - [x] The result says some scam sites hide from automated browsers
-- [ ] Try it with Cloudflare's own browser
+- [x] Try it with Cloudflare's local tools and their Chrome
 
 **Decided while building:**
 - The visitor presses "Look inside safely". Looking at every link would use up the free 10 minutes at once. Links already known to be dangerous get no look.
@@ -117,11 +117,13 @@ POST /api/check  { url }  ->  200 Journey | 4xx { error }
 - A page can't open direct connections (WebSocket, WebRTC, WebTransport), because those can't be checked. Service workers never start.
 - New: a page that asks for a password or card and calls itself a known brand, on another site, is medium.
 - If a script leads to another page, that page's address, age and threat lists are checked too.
+- It asks for browsers through `BROWSER.fetch`, as Cloudflare's Puppeteer library does. The binding's own methods, such as `acquire()`, don't exist in the local tools, so they couldn't be tested.
+- Cloudflare's Chrome refuses pages without https and offers no way to continue. The page says so.
 - Only a certificate's end date is shown. The issuer's name, such as "YE1", means nothing to most people.
 
 **Verified (2026-12-23):** 31 tests with a real Chrome against hostile pages on this computer. Copies without the guards fail them. Real visits to Wikipedia, GitHub's login and BBC News work, and an expired certificate is noticed.
 
-**To check in Task 10:** newer versions of Chrome refuse pages without https. If Cloudflare's does too, those get no picture.
+**To check in Task 10:** the same looks with the real service, including the "busy" answer.
 
 ### Task 10: Launch on Cloudflare (idea 7)
 

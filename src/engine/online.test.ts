@@ -229,7 +229,7 @@ describe("what the remote browser saw", () => {
     expect(found(url, answers).filter((f) => /unreachable|certificate/.test(f))).toEqual(["medium bad-certificate"]);
   });
 
-  test.each(["busy", "failed", "visitor-used-up", "all-used-up", "unreachable"] as const)("a look that ends %s doesn't change the verdict", (ending) => {
+  test.each(["busy", "failed", "no-https", "visitor-used-up", "all-used-up", "unreachable"] as const)("a look that ends %s doesn't change the verdict", (ending) => {
     expect(verdict(url, allGood(url, { sight: { ending, asksFor: [] } }))).toEqual(verdict(url, allGood(url)));
   });
 });

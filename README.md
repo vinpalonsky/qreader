@@ -2,7 +2,7 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** you can scan a QR code, paste a link or choose a photo, and get a verdict on its address, with reasons, without opening it. Online checks of the website (where it leads, its age and threat lists) work on your computer and will be published with the move to Cloudflare. So will the sandbox, which opens a link in a remote browser and shows a picture; it is built, but not yet tried with Cloudflare's own browser. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** you can scan a QR code, paste a link or choose a photo, and get a verdict on its address, with reasons, without opening it. Online checks of the website (where it leads, its age and threat lists) work on your computer and will be published with the move to Cloudflare. So will the sandbox, which opens a link in a remote browser and shows a picture; it works with Cloudflare's local tools. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
 Live site: https://vinpalonsky.github.io/qreader/
 

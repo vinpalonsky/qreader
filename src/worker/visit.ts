@@ -197,9 +197,10 @@ export async function visitPage(wire: Wire, url: URL, { ownHost, patience = 12_0
       for (let tries = 0; isAborted && !sight.file && tries < 20; tries++) await pause(50);
       if (sight.file) sight.ending = "seen";
       else if (sight.refused) sight.ending = "refused";
-      // Newer browsers refuse pages without https themselves, and a site can answer with nothing.
-      // Neither means that it can't be reached.
-      else if (!isAborted && start.errorText !== "net::ERR_BLOCKED_BY_CLIENT") sight.ending = "unreachable";
+      // Our own refusals look the same, so this comes after them. There is no way to continue: the warning has no button here.
+      else if (start.errorText === "net::ERR_BLOCKED_BY_CLIENT") sight.ending = "no-https";
+      // A site can also answer with nothing. That doesn't mean that it can't be reached.
+      else if (!isAborted) sight.ending = "unreachable";
       if (isBadCertificate(start.errorText)) sight.certificate = "invalid";
       return sight;
     }

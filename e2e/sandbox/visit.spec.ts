@@ -165,8 +165,9 @@ test("starts clean: nothing is left from the last visit", async ({ lab }) => {
 
 test.describe("when the browser itself refuses pages without https", () => {
   test.use({ warnsAboutHttp: true });
-  test("doesn't claim that the site is unreachable", async ({ lab }) => {
+
+  test("says so, instead of blaming the site", async ({ lab }) => {
     lab.pages["shop.com/"] = page("<h1>Welcome</h1>");
-    expect((await lab.visit("http://shop.com/")).ending).toBe("failed");
+    expect((await lab.visit("http://shop.com/")).ending).toBe("no-https");
   });
 });

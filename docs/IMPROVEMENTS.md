@@ -36,7 +36,7 @@ Status: `todo`, `doing`, `done`
 | 7 | Deploy page and backend on Cloudflare; the old address redirects | Owner | Medium | High | todo |
 | 21 | Backend abuse protection: rate limits, blocked internal addresses, time and size caps | Claude | Medium | High | done |
 | 3 | Online checks: redirects, domain age, threat lists (certificate details come with the sandbox) | Owner | Medium | High | done |
-| 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | built; to be tried with Cloudflare's own browser |
+| 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | done |
 
 ## Future improvements (not chosen yet)
 
