@@ -2,9 +2,17 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. For other codes, such as Wi-Fi or payments, it explains what they would do and their risks. A short guide helps people who already opened a scam link. The page speaks English and Spanish: it follows the browser, and a button switches. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Try it:** https://qreader.vpalonsky.workers.dev/
 
-Live site: https://qreader.vpalonsky.workers.dev/
+Scan a QR code, paste a link or choose a photo. QReader gives a verdict with reasons, without opening the link on your device.
+
+- **Links:** it checks the address for tricks, where it leads, the site's age and two threat lists.
+- **Look inside:** if you ask, a remote browser opens the link and shows you a picture.
+- **Other codes,** such as Wi-Fi or payments: it explains what they would do and their risks.
+- **After a scam:** a short guide helps people who already opened a bad link.
+- **Languages:** English and Spanish. It follows the browser, and a button switches.
+
+QReader never says that a link is safe. In our [test](docs/ACCURACY.md), about a third of recent scam links got no warning from the address check and Google's list.
 
 ## Privacy
 
@@ -46,7 +54,7 @@ Phones only allow the camera on secure (HTTPS) sites, so use the live site to te
 | `npm test` | Runs the fast logic tests |
 | `npm run build` | Builds the page and its server for Cloudflare, into `.cloudflare/output/` |
 | `npm run build:offline` | Builds the page without a server, into `dist/` |
-| `npm run e2e` | Builds both and tests them in Google Chrome, with a simulated camera and simulated answers. `launch.spec.ts` checks the real server and its security headers |
+| `npm run e2e` | Builds both and tests them in Google Chrome, which must be installed, with a simulated camera and simulated answers. `launch.spec.ts` checks the real server and its security headers |
 | `npm run accuracy` | Measures how many scams QReader notices and how often it warns by mistake. See the [results](docs/ACCURACY.md) |
 | `npx cf deploy --dry-run` | Rehearses a launch on Cloudflare without uploading anything |
 | `npm run update-registries` | Refreshes the list of services that know a site's age |
@@ -57,17 +65,16 @@ Phones only allow the camera on secure (HTTPS) sites, so use the live site to te
 |---|---|
 | `src/web/` | The page (Svelte) |
 | `src/engine/` | The safety checks: plain logic, no network or page access. `online.ts` turns the server's answers into a verdict. `es.ts` has every text in English and Spanish |
-| `src/worker/` | The server for online checks (Cloudflare Workers). Not published yet |
+| `src/worker/` | The server for online checks and the remote browser (Cloudflare Workers) |
+| `src/accuracy/` | Measures how many scams QReader notices. `npm run accuracy` uses it |
 | `e2e/` | Browser tests. `sandbox/` tests the remote browser with a real Chrome |
-| `docs/` | Plans, design and ideas |
+| `scripts/` | Commands for the accuracy test and for the list of site registries |
+| `moved/` | The page at the old address, which leads to the new one |
+| `docs/` | [Ideas and their status](docs/IMPROVEMENTS.md), [accuracy](docs/ACCURACY.md), and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md) and plans it was built from |
 
 ## Change a text
 
 Write the English text in the code as `say("Open link")`, and add its Spanish translation to `src/engine/es.ts`. `npm run check` fails if a translation is missing, and `npm test` fails if one is unused or a component shows text without translating it.
-
-## Publishing
-
-When a change reaches `main`, GitHub Actions runs every check above and publishes the page to GitHub Pages only if they all pass.
 
 ## Publish it
 
@@ -80,4 +87,10 @@ npx cf deploy
 
 The keys stay at Cloudflare between launches. To change them, edit `.dev.vars` and add `--secrets-file .dev.vars`.
 
-A push to `main` runs all tests on GitHub and publishes only `moved/`, the redirect from the old address.
+A push to `main` doesn't update the website. It makes GitHub run the type check and all tests, and then publish `moved/`, the redirect from the old address. A push that changes only documents runs nothing.
+
+## Credits
+
+QReader is built with [Svelte](https://svelte.dev), [tldts](https://github.com/remusao/tldts) and [Punycode.js](https://github.com/mathiasbynens/punycode.js) (MIT). It reads QR codes with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), which contains [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0). Its typeface is [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License 1.1).
+
+Threat lists come from [Google Safe Browsing](https://developers.google.com/safe-browsing) and [URLhaus](https://urlhaus.abuse.ch). Both are free only for non-commercial use.
