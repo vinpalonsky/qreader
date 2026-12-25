@@ -67,7 +67,7 @@ describe("tricks", () => {
     // Learned from the accuracy test
     ["https://some-words.pages.dev/", "medium anonymous-host"],
     ["https://x.someone.workers.dev/verify", "medium anonymous-host"],
-    ["https://roblox.com.mw/users/1/profile", "medium brand-unusual-ending"],
+    ["https://coinbase.com.mw/users/1/profile", "medium brand-unusual-ending"],
     ["https://discord.et/", "medium brand-unusual-ending"],
     ["https://twiter.com/", "medium misspells-brand"],
     ["https://whstsapp.com/", "medium misspells-brand"],
@@ -104,7 +104,7 @@ describe("tricks", () => {
   });
 
   test("a brand’s name where anyone can publish is worse than elsewhere", () => {
-    expect(found("https://click-facebook.blogspot.com/")).toEqual(["medium mentions-brand", "info anyone-can-publish"]);
+    expect(found("https://facebook-example.blogspot.com/")).toEqual(["medium mentions-brand", "info anyone-can-publish"]);
     expect(found("https://someone.github.io/Amazon-homepage/")).toEqual(["medium mentions-brand", "info anyone-can-publish"]);
   });
 

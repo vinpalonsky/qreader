@@ -9,7 +9,7 @@ export interface Brand {
    * `word.es` or `word.co.uk` already count as real and aren't listed.
    */
   sites?: string[];
-  /** Has one site for the whole world, so `roblox.com.mw` or `discord.et` belongs to someone else. */
+  /** Has one site for the whole world, so `coinbase.com.mw` or `discord.et` belongs to someone else. */
   isWorldwide?: boolean;
 }
 
