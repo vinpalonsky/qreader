@@ -50,7 +50,7 @@ Built in this order. The second language comes after the ideas that add most tex
 | 24 | Accuracy test set of known scam and normal links | Claude | Medium | High | done, live: [results](ACCURACY.md) |
 | 18 | Second language: Spanish | Claude | Medium | Medium | done, live |
 | 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | todo |
-| 26 | Docs cleanup: accurate README, license, remove the finished checklist | Claude | Easy | Low | todo |
+| 26 | Docs cleanup: accurate README, license, remove the finished checklist | Claude | Easy | Low | done: MIT license |
 
 ## Future improvements (not chosen yet)
 

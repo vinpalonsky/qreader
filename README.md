@@ -94,3 +94,7 @@ A push to `main` doesn't update the website. It makes GitHub run the type check 
 QReader is built with [Svelte](https://svelte.dev), [tldts](https://github.com/remusao/tldts) and [Punycode.js](https://github.com/mathiasbynens/punycode.js) (MIT). It reads QR codes with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), which contains [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0). Its typeface is [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License 1.1).
 
 Threat lists come from [Google Safe Browsing](https://developers.google.com/safe-browsing) and [URLhaus](https://urlhaus.abuse.ch). Both are free only for non-commercial use.
+
+## License
+
+[MIT](LICENSE): you may use, change and share this code if you keep its copyright notice. The software and lists under Credits keep their own terms.
