@@ -13,7 +13,7 @@ Update the status when an idea is finished.
 - Assumption: the site makes no money. Safe Browsing and URLhaus are only free for non-commercial use.
 - QReader never says "100% safe". The best result is "No threats found".
 
-Status: `todo`, `doing`, `done`
+Status: `todo`, `doing`, `done`, `dropped`
 
 ## Chosen: wave 1, a useful checker without a backend
 
@@ -49,7 +49,7 @@ Built in this order. The second language comes after the ideas that add most tex
 | 15 | "I already opened it" guide: steps after a typed password, card details or a download | Claude | Easy | Medium | done, live |
 | 24 | Accuracy test set of known scam and normal links | Claude | Medium | High | done, live: [results](ACCURACY.md) |
 | 18 | Second language: Spanish | Claude | Medium | Medium | done, live |
-| 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | todo |
+| 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | dropped by the owner: the Chrome store charges a $5 fee |
 | 26 | Docs cleanup: accurate README, license, remove the finished checklist | Claude | Easy | Low | done: MIT license |
 
 ## Future improvements (not chosen yet)
