@@ -28,17 +28,22 @@ function looksLike(word: string, brandWord: string): boolean {
   return mayMixLAndI && seen.replaceAll("i", "l") === real.replaceAll("i", "l");
 }
 
-/** A letter doubled, left out or swapped with its neighbor. Other changes match too many real names. */
+/** A letter doubled, left out or swapped with its neighbor. Other changes match too many real short names. */
 function isMisspelling(word: string, brandWord: string): boolean {
+  if (word === brandWord) return false;
+  if (brandWord.length >= 8 && word.length - brandWord.length <= 2 && word.includes(brandWord)) return true;
   if (brandWord.length < 6 || Math.abs(word.length - brandWord.length) > 1) return false;
   for (let i = 0; i < brandWord.length; i++) {
     const start = brandWord.slice(0, i);
     const letter = brandWord[i]!;
     const next = brandWord[i + 1];
     if (word === start + letter + brandWord.slice(i)) return true;
-    // Without its last letter, "barclays" is a common name.
-    if (next && word === start + brandWord.slice(i + 1)) return true;
+    // Without its last letter, "barclays" is a common name. Without its first, "icloud" is a common word.
+    if (i && next && word === start + brandWord.slice(i + 1)) return true;
     if (next && next !== letter && word === start + next + letter + brandWord.slice(i + 2)) return true;
+    // In a long name, one wrong letter is no coincidence, except at the end: a "telegraf" is a newspaper.
+    const isLong = brandWord.length >= 8;
+    if (isLong && i && next && word.length === brandWord.length && word.startsWith(start) && word.endsWith(brandWord.slice(i + 1))) return true;
   }
   return false;
 }
@@ -68,7 +73,7 @@ export function isBrandSite({ site, name, ending, isShared }: HostWords): boolea
   if (isShared) return false;
   return BRANDS.some(
     (brand) =>
-      (brand.words.includes(name) && isUsualEnding(ending)) ||
+      (brand.words.includes(name) && (brand.isWorldwide ? WORLDWIDE_ENDINGS.includes(ending) : isUsualEnding(ending))) ||
       brand.words.includes(ending) ||
       brand.sites?.some((real) => site === real),
   );

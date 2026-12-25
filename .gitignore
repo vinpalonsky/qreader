@@ -13,3 +13,6 @@ playwright-report/
 
 # Local Cloudflare data and generated types
 .cloudflare/
+
+# Real scam links for the accuracy test
+.accuracy/

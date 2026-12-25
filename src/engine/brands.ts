@@ -9,6 +9,8 @@ export interface Brand {
    * `word.es` or `word.co.uk` already count as real and aren't listed.
    */
   sites?: string[];
+  /** Has one site for the whole world, so `roblox.com.mw` or `discord.et` belongs to someone else. */
+  isWorldwide?: boolean;
 }
 
 /** Often imitated brands whose names aren't everyday words, which would cause false alarms. */
@@ -41,15 +43,23 @@ export const BRANDS: Brand[] = [
   },
   { name: "Netflix", words: ["netflix"], sites: ["netflixtechblog.com"] },
   { name: "Facebook", words: ["facebook"], hyphenated: "face-book", sites: ["facebookmail.com"] },
-  { name: "Instagram", words: ["instagram"], sites: ["cdninstagram.com"] },
-  { name: "WhatsApp", words: ["whatsapp"] },
-  { name: "TikTok", words: ["tiktok"], sites: ["tiktokcdn.com", "tiktokv.com"] },
+  { name: "Instagram", words: ["instagram"], sites: ["cdninstagram.com"], isWorldwide: true },
+  { name: "WhatsApp", words: ["whatsapp"], isWorldwide: true },
+  { name: "TikTok", words: ["tiktok"], sites: ["tiktokcdn.com", "tiktokv.com"], isWorldwide: true },
   { name: "LinkedIn", words: ["linkedin"] },
-  { name: "Telegram", words: ["telegram"] },
+  { name: "Telegram", words: ["telegram"], sites: ["telegram.me", "telegram.dog"], isWorldwide: true },
   { name: "Spotify", words: ["spotify"], sites: ["spotifycdn.com"] },
-  { name: "Discord", words: ["discord"], sites: ["discordapp.com", "discordstatus.com"] },
-  { name: "Steam", words: ["steamcommunity", "steampowered"] },
-  { name: "Roblox", words: ["roblox"] },
+  {
+    name: "Discord",
+    words: ["discord"],
+    sites: ["discordapp.com", "discordstatus.com", "discord.gg", "discord.dev", "discord.new", "discord.gift", "discord.media"],
+    isWorldwide: true,
+  },
+  { name: "Twitter", words: ["twitter"], isWorldwide: true },
+  { name: "YouTube", words: ["youtube"], sites: ["youtube-nocookie.com", "youtubekids.com", "youtubeeducation.com"] },
+  { name: "Yahoo", words: ["yahoo"], sites: ["yahooapis.com", "yahooinc.com"] },
+  { name: "Steam", words: ["steamcommunity", "steampowered"], isWorldwide: true },
+  { name: "Roblox", words: ["roblox"], sites: ["roblox.cn", "robloxlabs.com"], isWorldwide: true },
   { name: "eBay", words: ["ebay"], sites: ["ebayimg.com", "ebaystatic.com"] },
   { name: "Walmart", words: ["walmart"], sites: ["walmartimages.com"] },
   { name: "Mercado Libre", words: ["mercadolibre", "mercadolivre"], hyphenated: "mercado-libre" },
@@ -67,9 +77,14 @@ export const BRANDS: Brand[] = [
   { name: "Citibank", words: ["citibank"] },
   { name: "Bank of America", words: ["bankofamerica"], hyphenated: "bank-of-america" },
   { name: "Revolut", words: ["revolut"] },
-  { name: "Coinbase", words: ["coinbase"] },
-  { name: "Binance", words: ["binance"], sites: ["binance.vision"] },
-  { name: "MetaMask", words: ["metamask"] },
+  { name: "Coinbase", words: ["coinbase"], isWorldwide: true },
+  { name: "Binance", words: ["binance"], sites: ["binance.vision", "binance.us", "binance.me"], isWorldwide: true },
+  { name: "MetaMask", words: ["metamask"], sites: ["metamask.io"], isWorldwide: true },
+  { name: "Trezor", words: ["trezor"], sites: ["trezor.io"], isWorldwide: true },
+  { name: "KuCoin", words: ["kucoin"], isWorldwide: true },
+  { name: "OpenSea", words: ["opensea"], sites: ["opensea.io"], isWorldwide: true },
+  { name: "Uniswap", words: ["uniswap"], isWorldwide: true },
+  { name: "PancakeSwap", words: ["pancakeswap"], sites: ["pancakeswap.finance"], isWorldwide: true },
   { name: "Dropbox", words: ["dropbox"], sites: ["dropboxusercontent.com"] },
   { name: "DocuSign", words: ["docusign"] },
   { name: "Adobe", words: ["adobe"], sites: ["adobelogin.com", "adobeaemcloud.com"] },

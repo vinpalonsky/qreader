@@ -47,7 +47,7 @@ describe("tricks", () => {
     ["https://paypall.com/", "medium misspells-brand"],
     ["https://gogle.com/", "medium misspells-brand"],
     ["https://netflxi.com/", "medium misspells-brand"],
-    ["https://paypal.top/", "medium brand-unusual-ending"],
+    ["https://paypal.site/", "medium brand-unusual-ending"],
 
     ["https://paypal.com@evil.example/", "strong hidden-destination"],
     ["https://google@evil.example/", "strong hidden-destination"],
@@ -63,6 +63,19 @@ describe("tricks", () => {
     ["https://files.example/bill%2Eexe", "medium risky-file"],
     ["https://bit.ly/x", "medium shortener"],
     ["https://www.tinyurl.com/x", "medium shortener"],
+
+    // Learned from the accuracy test
+    ["https://some-words.pages.dev/", "medium anonymous-host"],
+    ["https://x.someone.workers.dev/verify", "medium anonymous-host"],
+    ["https://roblox.com.mw/users/1/profile", "medium brand-unusual-ending"],
+    ["https://discord.et/", "medium brand-unusual-ending"],
+    ["https://twiter.com/", "medium misspells-brand"],
+    ["https://whstsapp.com/", "medium misspells-brand"],
+    ["https://mfacebooks.com/", "medium misspells-brand"],
+    ["https://activate-203-0-113-7.example.com/", "medium server-address"],
+    ["https://203-0-113-7.sslip.io/", "medium server-address"],
+    ["https://some-prize.click/", "weak cheap-ending"],
+    ["https://secure.hr-rewards.com/", "weak official-words"],
 
     ["http://example.com/", "weak no-https"],
     ["https://example.com:8443/", "weak odd-port"],
@@ -90,6 +103,11 @@ describe("tricks", () => {
     expect(found("https://paypal-login.s3.amazonaws.com/")).toContain("strong imitates-brand");
   });
 
+  test("a brand’s name where anyone can publish is worse than elsewhere", () => {
+    expect(found("https://click-facebook.blogspot.com/")).toEqual(["medium mentions-brand", "info anyone-can-publish"]);
+    expect(found("https://someone.github.io/Amazon-homepage/")).toEqual(["medium mentions-brand", "info anyone-can-publish"]);
+  });
+
   test("names the imitated brand", () => {
     const [finding] = checkAddress(new URL("https://paypal.com.account-check.example/verify"));
     expect(finding!.title).toBe("Pretends to be PayPal");
@@ -105,6 +123,24 @@ describe("no false alarms", () => {
   test.each([
     "https://example.com/",
     "https://amazon.es/",
+    // Learned from the accuracy test
+    "https://cloud-line.com/",
+    "https://t.co/",
+    "https://tinyurl.com/",
+    "https://museum.example/cgi/mweb.exe?request=browse",
+    "https://library.example/images/grupo.cmd?path=3706407",
+    "https://www.telegraf.rs/",
+    "https://metamask.io/",
+    "https://www.binance.us/",
+    "https://x.com/someone",
+    "https://twitter.com/someone",
+    "https://youtu.be/abc",
+    "https://uk.yahoo.com/",
+    "https://trezor.io/",
+    "https://phone.example/call-555-0100-22-1",
+    "https://1-800-555-0100.example/",
+    "https://qreader.vpalonsky.workers.dev/",
+    "https://vercel.app/", // the service itself, not one of its users
     "https://www.amazon.com.mx/gp/help/customer/account",
     "https://aws.amazon.com/",
     "https://mail.google.com/",

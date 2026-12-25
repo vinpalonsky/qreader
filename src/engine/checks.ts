@@ -1,6 +1,7 @@
 import punycode from "punycode/punycode.js";
 import { siteOf, type SiteInfo } from "./address";
-import { findBrand, isBrandSite, type BrandMatch } from "./lookalike";
+import { BAIT_WORDS } from "./brands";
+import { brandInTitle, findBrand, isBrandSite, type BrandMatch } from "./lookalike";
 import type { Finding, Severity } from "./types";
 
 const RUNS_CODE = ["javascript:", "data:", "vbscript:"];
@@ -12,7 +13,7 @@ export const isRiskyFile = (name: string) => RISKY_FILE.test(name);
 const SHORTENERS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at",
   "rb.gy", "t.ly", "tiny.cc", "qrco.de", "lnkd.in", "s.id", "bl.ink", "dub.sh", "short.io", "soo.gd", "bit.do", "tiny.one",
-  "shorturl.com", "qr.page", "l.ead.me", "me-qr.com", "scnv.io", "urlz.fr", "u.to",
+  "u.gy", "urlto.me", "shorturl.com", "qr.page", "l.ead.me", "me-qr.com", "scnv.io", "urlz.fr", "u.to",
 ]);
 /** Short addresses that only lead to one well-known service. */
 const SAFE_SHORT_HOSTS = new Set(["maps.app.goo.gl"]);
@@ -22,6 +23,24 @@ const ANYONE_CAN_PUBLISH = [
   "docs.google.com", "sites.google.com", "drive.google.com", "forms.gle", "forms.office.com", "forms.cloud.microsoft",
   "typeform.com", "jotform.com", "linktr.ee", "notion.site", "canva.site", "surveymonkey.com",
 ];
+
+/**
+ * Free hosting that gives anyone an address within minutes, without asking who they are.
+ * In the accuracy test, about half of the recent scams were on services like these.
+ */
+const ANONYMOUS_HOSTS = [
+  "pages.dev", "workers.dev", "r2.dev", "vercel.app", "netlify.app", "web.app", "firebaseapp.com", "onrender.com", "fly.dev",
+  "up.railway.app", "herokuapp.com", "glitch.me", "replit.app", "repl.co", "surge.sh", "wasmer.app", "pinme.dev", "lovable.app",
+  "framer.app", "framer.website", "framer.ai", "gitbook.io", "weeblysite.com", "trycloudflare.com", "ngrok-free.app", "ngrok.app",
+];
+/** Our own page, so that QReader doesn't warn about itself. */
+const OUR_HOST = "qreader.vpalonsky.workers.dev";
+
+/** Cheap endings that scams use far more often than other sites do. */
+const CHEAP_ENDINGS = new Set([
+  "top", "click", "cc", "bond", "help", "icu", "cfd", "sbs", "cyou", "buzz", "rest", "lol", "vip", "win", "loan", "monster", "quest",
+  "autos", "hair", "skin", "beauty", "mom", "pics",
+]);
 
 const ORDER: Severity[] = ["strong", "medium", "weak", "info"];
 
@@ -57,8 +76,10 @@ function checkWebAddress(url: URL): Finding[] {
   const add = (severity: Severity, id: string, title: string, detail: string) =>
     findings.push({ id, severity, title, detail });
 
-  const brand = host.isIp ? undefined : findBrand(host);
-  if (brand) findings.push(describeBrand(brand, host.site));
+  const isUnder = (services: string[]) => services.some((one) => url.hostname === one || url.hostname.endsWith(`.${one}`));
+
+  const brand = host.isIp ? undefined : (findBrand(host) ?? brandInSharedPath(url, host));
+  if (brand) findings.push(describeBrand(brand, host));
   const imitates = brand?.how === "lookalike" || brand?.how === "wrong-place";
 
   if (url.username || url.password) {
@@ -77,11 +98,17 @@ function checkWebAddress(url: URL): Finding[] {
   if (!imitates && mixesAlphabets(url.hostname)) {
     add("medium", "mixed-letters", "Mixes letters from different alphabets", "Some letters look the same but aren’t. It’s a way to imitate another site.");
   }
+  if (hasServerNumber(url.hostname)) {
+    add("medium", "server-address", "Uses a server’s number as its name", "Real companies use their own name. Addresses like this are often temporary.");
+  }
+  if (isUnder(ANONYMOUS_HOSTS) && !ANONYMOUS_HOSTS.includes(url.hostname) && url.hostname !== OUR_HOST && !imitates) {
+    add("medium", "anonymous-host", "Free address without a known owner", "Anyone can get one in minutes, and many scams do. Don’t enter passwords or card details.");
+  }
   const file = decode(url.pathname).match(RISKY_FILE);
-  if (file) {
+  if (file && !isServerProgram(url)) {
     add("medium", "risky-file", "Downloads an app or program", `It leads to a .${file[1]!.toLowerCase()} file, which could harm your device. Install apps only from the official store.`);
   }
-  if (SHORTENERS.has(host.site) && !SAFE_SHORT_HOSTS.has(url.hostname)) {
+  if (SHORTENERS.has(host.site) && !SAFE_SHORT_HOSTS.has(url.hostname) && url.pathname !== "/") {
     add("medium", "shortener", "Short link", "It hides where it really goes.");
   }
   if (url.protocol === "http:") {
@@ -93,13 +120,36 @@ function checkWebAddress(url: URL): Finding[] {
   if (!imitates && host.subdomain.split(".").length >= 4) {
     add("weak", "many-subdomains", "Very long site name", `The part that counts is at the end: ${host.site}.`);
   }
-  if (host.isShared || ANYONE_CAN_PUBLISH.some((shared) => url.hostname === shared || url.hostname.endsWith(`.${shared}`))) {
+  if (CHEAP_ENDINGS.has(host.ending)) {
+    add("weak", "cheap-ending", `Ends in .${host.ending}`, "Scams use this ending more often than most.");
+  }
+  const officialWords = new Set(`${host.subdomain}.${host.name}`.split(/[.-]/).filter((word) => BAIT_WORDS.includes(word)));
+  if (!imitates && officialWords.size >= 2) {
+    add("weak", "official-words", "Tries to sound official", `Words like “${[...officialWords].slice(0, 2).join("” and “")}” prove nothing. Anyone can put them in an address.`);
+  }
+  if (url.hostname !== OUR_HOST && (imitates || !isUnder(ANONYMOUS_HOSTS)) && (host.isShared || isUnder(ANYONE_CAN_PUBLISH))) {
     add("info", "anyone-can-publish", "Anyone can publish here", "The address doesn’t tell you who made this page. Don’t enter passwords or card details.");
   }
   return findings;
 }
 
-function describeBrand({ brand, how }: BrandMatch, site: string): Finding {
+/** `someone.github.io/amazon-login`: on a shared service, the name that matters can come after the host. */
+function brandInSharedPath(url: URL, host: SiteInfo): BrandMatch | undefined {
+  const brand = host.isShared ? brandInTitle(decode(url.pathname), host) : undefined;
+  return brand && { brand, how: "mentioned" };
+}
+
+/** `login-203-0-113-7.example.com` or `203-0-113-7.sslip.io`. */
+function hasServerNumber(hostname: string): boolean {
+  const [, ...numbers] = hostname.match(/(?:^|[a-z.]-?)(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})(?=[.-])/) ?? [];
+  return numbers.length === 4 && numbers.every((number) => Number(number) < 256 && !/^0\d/.test(number));
+}
+
+/** Old websites run a program on their server to show a page: `/cgi/view.exe?id=1`. */
+const isServerProgram = ({ pathname, search }: URL) =>
+  search.includes("=") && (/\.cmd$/i.test(pathname) || /\/[^/]*cgi[^/]*\//i.test(pathname));
+
+function describeBrand({ brand, how }: BrandMatch, { site, isShared }: SiteInfo): Finding {
   const { name } = brand;
   switch (how) {
     case "lookalike":
@@ -133,9 +183,11 @@ function describeBrand({ brand, how }: BrandMatch, site: string): Finding {
     case "mentioned":
       return {
         id: "mentions-brand",
-        severity: "weak",
+        severity: isShared ? "medium" : "weak",
         title: `Mentions ${name}`,
-        detail: `The name is there, but as far as we know this isn’t ${name}’s site.`,
+        detail: isShared
+          ? `It isn’t ${name}’s site. Anyone can get an address like this.`
+          : `The name is there, but as far as we know this isn’t ${name}’s site.`,
       };
   }
 }
