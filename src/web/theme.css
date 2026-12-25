@@ -168,6 +168,16 @@ h1:focus {
   color: var(--blue);
 }
 
+.button--text {
+  justify-self: center;
+  align-self: center;
+  border-color: transparent;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -527,6 +537,97 @@ h1:focus {
   border-radius: 18px;
   outline: 1px solid var(--edge);
   background: #fff;
+}
+
+/* Guide */
+.guide {
+  width: min(38rem, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.guide::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+body:has(.guide[open]) {
+  overflow: hidden;
+}
+
+.guide header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(16px, env(safe-area-inset-top)) var(--pad) 16px;
+  border-bottom: 2px solid var(--line);
+  background: var(--bg);
+}
+
+.guide h2 {
+  margin: 0;
+  padding-top: 0.12em;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.guide__body {
+  padding: 20px var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+}
+
+.guide__body > p {
+  margin-block: 0 16px;
+  color: var(--soft);
+}
+
+.guide details {
+  border-top: 2px solid var(--line);
+}
+
+.guide details:last-of-type {
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--line);
+}
+
+.guide summary {
+  padding-block: 16px 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.guide ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0 20px 1.5em;
+}
+
+.guide li::marker {
+  color: var(--soft);
+  font-weight: 650;
+}
+
+.guide a {
+  color: var(--link);
+}
+
+@media (min-width: 860px) {
+  .guide {
+    height: fit-content;
+    max-height: calc(100dvh - 64px);
+    margin: 32px auto;
+    border-radius: 10px;
+  }
 }
 
 .actions {

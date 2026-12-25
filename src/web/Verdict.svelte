@@ -5,7 +5,9 @@
   import type { ParsedInput, Severity } from "../engine/types";
   import type { Check } from "../engine/verdict";
   import Address from "./Address.svelte";
+  import { likelySituation } from "./after";
   import { askServer, lookInside } from "./ask-server";
+  import Guide from "./Guide.svelte";
   import Preview from "./Preview.svelte";
   import Sign, { type SignKind } from "./Sign.svelte";
 
@@ -242,6 +244,9 @@
           <a class="button" href={input.url.href} target="_blank" rel="noopener noreferrer">Open link</a>
         {/if}
         <button type="button" class={["button", { "button--quiet": canOpen }]} onclick={onagain}>Check another</button>
+        {#if kind === "dangerous" || kind === "suspicious"}
+          <Guide label={link ? "I already opened it" : "I already used it"} likely={likelySituation(input)} />
+        {/if}
       </div>
     </div>
   </div>

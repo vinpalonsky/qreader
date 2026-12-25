@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Guide from "./Guide.svelte";
   import Privacy from "./Privacy.svelte";
   import { describeError, pickRearCamera } from "./camera";
   import { decodeImage, UnreadablePicture } from "./decode";
@@ -227,6 +228,8 @@
         Choose a photo of a QR code
         <input class="visually-hidden" type="file" accept="image/*" onchange={checkPhoto} />
       </label>
+
+      <Guide label="Already opened a bad link?" />
 
       <Privacy />
 

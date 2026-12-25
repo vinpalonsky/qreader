@@ -46,7 +46,7 @@ Built in this order. The second language comes after the ideas that add most tex
 | # | Idea | Origin | Difficulty | Impact | Status |
 |---|---|---|---|---|---|
 | 11 | Explain codes that aren’t links (Wi-Fi, message, call, payment, contact and more): what each would do, what’s inside and its risks | Claude | Medium | High | done, not published |
-| 15 | "I already opened it" guide: steps after a typed password, card details or a download | Claude | Easy | Medium | todo |
+| 15 | "I already opened it" guide: steps after a typed password, card details or a download | Claude | Easy | Medium | done, not published |
 | 24 | Accuracy test set of known scam and normal links | Claude | Medium | High | todo |
 | 18 | Second language | Claude | Medium | Medium | todo |
 | 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | todo |
