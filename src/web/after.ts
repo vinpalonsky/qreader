@@ -1,11 +1,24 @@
+import type { Language, PlainText } from "../engine/language";
 import type { ParsedInput } from "../engine/types";
 
 /** What someone may have done before they noticed a scam. The first step is always the most urgent. */
 export interface Situation {
   id: "opened" | "password" | "card" | "code" | "money" | "download" | "device" | "call";
-  title: string;
-  steps: [action: string, detail: string][];
+  title: PlainText;
+  steps: [action: PlainText, detail: PlainText][];
 }
+
+/** Official pages with more help. */
+export const HELP: Record<Language, { name: string; href: string }[]> = {
+  en: [
+    { name: "NCSC (UK)", href: "https://www.ncsc.gov.uk/collection/phishing-scams" },
+    { name: "FTC (US)", href: "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed" },
+  ],
+  es: [
+    { name: "INCIBE (España)", href: "https://www.incibe.es/ciudadania/atencion-telefonica" },
+    { name: "FTC (EE. UU.)", href: "https://consumidor.ftc.gov/articulos/que-hacer-si-lo-estafaron" },
+  ],
+};
 
 /** Based on the advice of the NCSC, the FTC and WhatsApp. */
 export const SITUATIONS: Situation[] = [

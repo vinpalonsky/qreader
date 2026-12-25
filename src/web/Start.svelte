@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { language, say, type PlainText } from "../engine/language";
   import Guide from "./Guide.svelte";
   import Privacy from "./Privacy.svelte";
   import { describeError, pickRearCamera } from "./camera";
   import { decodeImage, UnreadablePicture } from "./decode";
+  import { chooseLanguage } from "./language.svelte";
   import { startScanner, type ScannerHandle, type ScannerStatus } from "./scanner";
 
   interface Props {
@@ -15,7 +17,7 @@
   }
   let { onfound, log, logs, focusOnOpen }: Props = $props();
 
-  const MESSAGES: Record<ScannerStatus, string> = {
+  const MESSAGES: Record<ScannerStatus, PlainText> = {
     starting: "Starting camera. Allow access if your browser asks.",
     looking: "Looking for a QR code…",
     denied: "Camera access is blocked. Allow it in your browser settings, or choose a photo.",
@@ -26,13 +28,16 @@
     "reader-failed": "The QR reader didn’t load. Check your connection and reload the page.",
   };
 
-  let status = $state("");
-  let copyLabel = $state("Copy details");
+  let status = $state<PlainText>();
+  let copyLabel = $state<PlainText>("Copy details");
   let cameras = $state<{ id: string; name: string }[]>([]);
   let chosenCamera = $state("");
   let canScan = $state(true);
   let scanning = $state(false);
   let pasted = $state("");
+
+  /** Each language is offered in its own words, for people who can't read the current one. */
+  let other = $derived(language() === "en" ? ({ code: "es", name: "Español" } as const) : ({ code: "en", name: "English" } as const));
 
   let scanButton: HTMLButtonElement;
   let pasteBox: HTMLInputElement;
@@ -51,9 +56,9 @@
         status = MESSAGES["no-camera"];
         return;
       }
-      cameras = devices.map((device, index) => ({
+      cameras = devices.map((device) => ({
         id: device.deviceId,
-        name: device.label || `Camera ${index + 1}`,
+        name: device.label,
       }));
       if (!cameras.some((camera) => camera.id && camera.id === chosenCamera)) {
         chosenCamera = pickRearCamera(devices) || cameras[0]!.id;
@@ -118,7 +123,7 @@
     const mine = begin();
     status = "Reading photo…";
     let texts: string[] = [];
-    let problem = "No QR code found in that photo. Try a closer, sharper one.";
+    let problem: PlainText = "No QR code found in that photo. Try a closer, sharper one.";
     try {
       texts = await decodeImage(file);
     } catch (error) {
@@ -164,18 +169,21 @@
 <main class="screen">
   <div class="board board--info">
     <div class="board__inner">
-      <p class="brand" translate="no">
-        <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true">
-          <path d="M2 2h7v7H2zM13 2h7v7h-7zM2 13h7v7H2z" />
-          <path d="M13 16l3 4 5-8" stroke="var(--yellow)" />
-        </svg>
-        QReader
-      </p>
-      <h1>Check it before you open it</h1>
+      <div class="top">
+        <p class="brand" translate="no">
+          <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true">
+            <path d="M2 2h7v7H2zM13 2h7v7h-7zM2 13h7v7H2z" />
+            <path d="M13 16l3 4 5-8" stroke="var(--yellow)" />
+          </svg>
+          QReader
+        </p>
+        <button type="button" class="language" lang={other.code} translate="no" onclick={() => chooseLanguage(other.code)}>{other.name}</button>
+      </div>
+      <h1>{say("Check it before you open it")}</h1>
 
       <div class={["finder", { "finder--on": scanning }]}>
         <!-- svelte-ignore a11y_media_has_caption -->
-        <video bind:this={video} muted playsinline aria-label="Camera view"></video>
+        <video bind:this={video} muted playsinline aria-label={say("Camera view")}></video>
         {@render corner("")}
         {@render corner("finder__corner--right")}
         {@render corner("finder__corner--bottom")}
@@ -183,20 +191,20 @@
           <path d="M52 8v44H8" fill="none" stroke="var(--yellow)" stroke-width="8" />
         </svg>
         <button bind:this={scanButton} type="button" class="button button--sign" hidden={scanning} disabled={!canScan} onclick={start}>
-          Scan a QR code
+          {say("Scan a QR code")}
         </button>
       </div>
 
-      <p id="status" class="status" role="status">{status}</p>
+      <p id="status" class="status" role="status">{status && say(status)}</p>
       <div class="camera">
         {#if scanning}
-          <button type="button" class="button button--sign" onclick={stop}>Stop</button>
+          <button type="button" class="button button--sign" onclick={stop}>{say("Stop")}</button>
         {/if}
         {#if cameras.length > 1}
-          <label for="camera">Camera</label>
+          <label for="camera">{say("Camera")}</label>
           <select id="camera" bind:value={chosenCamera} onchange={() => scanning && start()}>
-            {#each cameras as camera}
-              <option value={camera.id}>{camera.name}</option>
+            {#each cameras as camera, i}
+              <option value={camera.id}>{camera.name || say("Camera {number}", { number: i + 1 })}</option>
             {/each}
           </select>
         {/if}
@@ -207,7 +215,7 @@
   <div class="details">
     <div class="details__inner">
       <form class="paste" onsubmit={checkPasted}>
-        <label for="paste">Paste a link</label>
+        <label for="paste">{say("Paste a link")}</label>
         <input
           bind:this={pasteBox}
           bind:value={pasted}
@@ -221,23 +229,23 @@
           spellcheck="false"
           placeholder="example.com/page…"
         />
-        <button type="submit" class="button">Check</button>
+        <button type="submit" class="button">{say("Check")}</button>
       </form>
 
       <label class="button button--quiet photo">
-        Choose a photo of a QR code
+        {say("Choose a photo of a QR code")}
         <input class="visually-hidden" type="file" accept="image/*" onchange={checkPhoto} />
       </label>
 
-      <Guide label="Already opened a bad link?" />
+      <Guide label={say("Already opened a bad link?")} />
 
       <Privacy />
 
       <details class="more trouble">
-        <summary>Camera trouble?</summary>
-        <p>These details can help find the cause. They never include your links.</p>
+        <summary>{say("Camera trouble?")}</summary>
+        <p>{say("These details can help find the cause. They never include your links.")}</p>
         <pre>{logs.join("\n")}</pre>
-        <button type="button" class="button button--quiet" onclick={copyLogs}>{copyLabel}</button>
+        <button type="button" class="button button--quiet" onclick={copyLogs}>{say(copyLabel)}</button>
       </details>
     </div>
   </div>

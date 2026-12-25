@@ -257,3 +257,37 @@ test("doesn't offer to look inside a link that is already dangerous", async ({ p
   await expect(title(page)).toHaveText("Dangerous");
   await expect(lookButton(page)).toHaveCount(0);
 });
+
+test.describe("in Spanish", () => {
+  test.use({ locale: "es-ES" });
+  const checkInSpanish = async (page: Page, text: string) => {
+    await page.goto("./");
+    await page.getByLabel("Pega un enlace").fill(text);
+    await page.getByRole("button", { name: "Revisar", exact: true }).click();
+  };
+  const shoot = async (page: Page, name: string) => {
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+  };
+
+  test("explains the online checks and the look inside", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await server(page, { look: seen("https://citylibrary.org/", { certificate: { until: "2027-02-01" } }) });
+    await checkInSpanish(page, "https://citylibrary.org/");
+    await expect(title(page)).toHaveText("No se encontraron amenazas");
+    await expect(page.locator("#findings")).toContainText("El sitio tiene 25 años");
+    await expect(page.locator("#findings")).toContainText("Google Safe Browsing y URLhaus.");
+    await page.getByRole("button", { name: "Mirar dentro sin riesgo" }).click();
+    await expect(page.getByText("un certificado válido hasta el 1 de febrero de 2027")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Abrir enlace" })).toBeVisible();
+    await shoot(page, "es-clear");
+  });
+
+  test("credits Google in its own Spanish words", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await server(page, { threats: { google: ["scam"], urlhaus: "clear" } });
+    await checkInSpanish(page, "https://citylibrary.org/");
+    await expect(title(page)).toHaveText("Parece peligroso");
+    await expect(page.getByRole("link", { name: "Aviso proporcionado por Google" })).toHaveAttribute("href", /advisory\?hl=es$/);
+    await shoot(page, "es-google");
+  });
+});

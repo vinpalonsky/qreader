@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { say } from "../engine/language";
   import Sign from "./Sign.svelte";
 
   interface Props {
@@ -22,8 +23,8 @@
     <div class="board__inner answer">
       <Sign kind="info" size={96} />
       <div>
-        <h1 bind:this={heading} tabindex="-1">Which one do you want to check?</h1>
-        <p>We found {texts.length} QR codes.</p>
+        <h1 bind:this={heading} tabindex="-1">{say("Which one do you want to check?")}</h1>
+        <p>{say("We found {count} QR codes.", { count: texts.length })}</p>
       </div>
     </div>
   </header>
@@ -35,7 +36,7 @@
         {/each}
       </ul>
       <div class="actions">
-        <button type="button" class="button button--quiet" onclick={onagain}>Start over</button>
+        <button type="button" class="button button--quiet" onclick={onagain}>{say("Start over")}</button>
       </div>
     </div>
   </div>

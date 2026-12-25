@@ -1,3 +1,4 @@
+import { say, type PlainText } from "./language";
 import { brandInTitle } from "./lookalike";
 import { parseInput, webLinksIn } from "./parse";
 import type { Finding, OtherKind, ParsedInput, Severity } from "./types";
@@ -18,11 +19,11 @@ export interface Description {
 }
 
 type Other = Extract<ParsedInput, { kind: "other" }>;
-type Reading = { parts: [name: string, value: string | undefined][]; findings: Finding[]; urls?: string[] };
+type Reading = { parts: [name: PlainText, value: string | undefined][]; findings: Finding[]; urls?: string[] };
 
 const finding = (severity: Severity, id: string, title: string, detail: string): Finding => ({ severity, id, title, detail });
 
-const ACTIONS: Partial<Record<OtherKind, string>> = {
+const ACTIONS: Partial<Record<OtherKind, PlainText>> = {
   "Wi-Fi network": "Connects your device to this network.",
   "Phone number": "Starts a call to this number.",
   "Text message": "Writes a message for you to send.",
@@ -53,8 +54,8 @@ const READERS: Partial<Record<OtherKind, (text: string) => Reading>> = {
       finding(
         "strong",
         "links-device",
-        "Links a device to your account",
-        "Whoever made this code could read your chats. It’s normal only on your own screen, while you add your own device.",
+        say("Links a device to your account"),
+        say("Whoever made this code could read your chats. It’s normal only on your own screen, while you add your own device."),
       ),
     ],
   }),
@@ -65,11 +66,12 @@ const READERS: Partial<Record<OtherKind, (text: string) => Reading>> = {
 export function describeOther({ raw, label }: Other): Description {
   const text = raw.trim();
   const { parts = [], findings = [], urls = [] } = READERS[label]?.(text) ?? {};
-  const shown = parts.map(([name, value]) => ({ name, value: clean(value ?? "") })).filter(({ value }) => value);
+  const shown = parts.map(([name, value]) => ({ name: say(name), value: clean(value ?? "") })).filter(({ value }) => value);
   const inText = label === "Text with several links" ? [text] : label === "App link" ? [] : shown.map(({ value }) => value);
   const count = (severity: Severity) => findings.filter((one) => one.severity === severity).length;
+  const action = ACTIONS[label];
   return {
-    action: ACTIONS[label],
+    action: action && say(action),
     level: count("strong") ? "dangerous" : count("medium") || count("weak") > 1 ? "suspicious" : "info",
     parts: shown,
     findings,
@@ -84,13 +86,13 @@ function readWifi(text: string): Reading {
     parts: [["Network", get("S")], ["Password", get("P")]],
     findings: [
       ...(isOpen
-        ? [finding("weak", "open-network", "Weak or no protection", "People nearby could see or change what you send to sites without https.")]
+        ? [finding("weak", "open-network", say("Weak or no protection"), say("People nearby could see or change what you send to sites without https."))]
         : []),
       finding(
         "info",
         "who-runs-it",
-        "Ask who runs this network",
-        "They can see which sites you visit. If it asks you to install something or log in with a password you use elsewhere, disconnect.",
+        say("Ask who runs this network"),
+        say("They can see which sites you visit. If it asks you to install something or log in with a password you use elsewhere, disconnect."),
       ),
     ],
   };
@@ -108,8 +110,8 @@ function readPhone(text: string): Reading {
         finding(
           "strong",
           "redirects-calls",
-          "Sends your calls to someone else",
-          "This isn’t a normal number. Scammers use codes like this to receive your calls, including login codes from your bank.",
+          say("Sends your calls to someone else"),
+          say("This isn’t a normal number. Scammers use codes like this to receive your calls, including login codes from your bank."),
         ),
       ],
     };
@@ -117,7 +119,7 @@ function readPhone(text: string): Reading {
   if (/[*#]/.test(dialed)) {
     return {
       parts,
-      findings: [finding("medium", "phone-code", "Not a normal phone number", "It’s a code for your phone or operator, and could change your settings.")],
+      findings: [finding("medium", "phone-code", say("Not a normal phone number"), say("It’s a code for your phone or operator, and could change your settings."))],
     };
   }
   const cost = costOf(dialed);
@@ -125,7 +127,7 @@ function readPhone(text: string): Reading {
     parts,
     findings: cost
       ? [cost]
-      : [finding("info", "unknown-number", "Make sure you know this number", "If it claims to be a bank or company, call the number on your card or its website instead.")],
+      : [finding("info", "unknown-number", say("Make sure you know this number"), say("If it claims to be a bank or company, call the number on your card or its website instead."))],
   };
 }
 
@@ -147,15 +149,15 @@ function readMessage(text: string): Reading {
     findings: [
       ...(cost ? [cost] : []),
       ...(/^\d{3,6}$/.test(to)
-        ? [finding("weak", "short-number", "Short number", "A message to it can cost more than usual or start a paid subscription.")]
+        ? [finding("weak", "short-number", say("Short number"), say("A message to it can cost more than usual or start a paid subscription."))]
         : []),
-      finding("info", "you-send-it", "Nothing is sent until you press send", "Read it first. Sending it also shows them your number."),
+      finding("info", "you-send-it", say("Nothing is sent until you press send"), say("Read it first. Sending it also shows them your number.")),
     ],
   };
 }
 
 function readEmail(text: string): Reading {
-  const send = finding("info", "you-send-it", "Nothing is sent until you press send", "Read it first. Sending it also shows them your address.");
+  const send = finding("info", "you-send-it", say("Nothing is sent until you press send"), say("Read it first. Sending it also shows them your address."));
   if (/^matmsg:/i.test(text)) {
     const get = fieldsOf(text.slice("matmsg:".length));
     return { parts: [["To", get("TO")], ["Subject", get("SUB")], ["Message", get("BODY")]], findings: [send] };
@@ -172,7 +174,7 @@ function readEmail(text: string): Reading {
       ["Message", get("body")],
     ],
     findings: [
-      ...(hidden ? [finding("medium", "hidden-copy", "Sends a hidden copy", `Someone else would get this email too: ${clean(hidden)}.`)] : []),
+      ...(hidden ? [finding("medium", "hidden-copy", say("Sends a hidden copy"), say("Someone else would get this email too: {address}.", { address: clean(hidden) }))] : []),
       send,
     ],
   };
@@ -197,9 +199,9 @@ function readContact(text: string): Reading {
     parts: [["Name", name], ["Organization", organization], ["Phone", joined("TEL")], ["Email", joined("EMAIL")], ["Website", joined("URL")], ["Note", joined("NOTE")]],
     findings: [
       ...(brand
-        ? [finding("medium", "uses-brand", `Uses the name ${brand.name}`, `We can’t confirm it’s really ${brand.name}. Use the number on its website or on your card.`)]
+        ? [finding("medium", "uses-brand", say("Uses the name {name}", { name: brand.name }), say("We can’t confirm it’s really {name}. Use the number on its website or on your card.", { name: brand.name }))]
         : []),
-      finding("info", "anyone-can-write", "Anyone can write any name here", "Once it’s saved, calls from this number show that name. Save it only if you know who it is."),
+      finding("info", "anyone-can-write", say("Anyone can write any name here"), say("Once it’s saved, calls from this number show that name. Save it only if you know who it is.")),
     ],
     urls: values("URL"),
   };
@@ -212,7 +214,7 @@ function readEvent(text: string): Reading {
   const get = (key: string) => all.slice(Math.max(0, start)).find(([name]) => name === key)?.[1];
   return {
     parts: [["Title", get("SUMMARY")], ["Starts", readableDate(get("DTSTART"))], ["Place", get("LOCATION")], ["Details", get("DESCRIPTION")], ["Website", get("URL")]],
-    findings: [finding("info", "event-links", "Be careful with links in events", "Scammers use reminders to bring you back to their site later.")],
+    findings: [finding("info", "event-links", say("Be careful with links in events"), say("Scammers use reminders to bring you back to their site later."))],
     urls: [get("URL") ?? ""],
   };
 }
@@ -224,8 +226,8 @@ function readPayment(text: string): Reading {
       finding(
         "medium",
         "pays-someone",
-        "You may not get this money back",
-        "Check the name in your payment app before you confirm. Scammers stick their codes over real ones. You never need to scan a code to receive money.",
+        say("You may not get this money back"),
+        say("Check the name in your payment app before you confirm. Scammers stick their codes over real ones. You never need to scan a code to receive money."),
       ),
     ],
   };
@@ -288,8 +290,8 @@ function readLoginSetup(text: string): Reading {
       finding(
         "info",
         "keep-secret",
-        "Keep this code secret",
-        "Anyone who sees it can create your login codes. Scan it only while you turn on two-step login yourself.",
+        say("Keep this code secret"),
+        say("Anyone who sees it can create your login codes. Scan it only while you turn on two-step login yourself."),
       ),
     ],
   };
@@ -300,25 +302,25 @@ function readAppLink(text: string): Reading {
   if (scheme === "itms-services") {
     return {
       parts: [],
-      findings: [finding("strong", "installs-app", "Installs an app from outside the App Store", "Apple hasn’t checked it, and it could spy on you. Install apps only from the official store.")],
+      findings: [finding("strong", "installs-app", say("Installs an app from outside the App Store"), say("Apple hasn’t checked it, and it could spy on you. Install apps only from the official store."))],
     };
   }
   if (scheme === "intent") {
     return {
       parts: [],
-      findings: [finding("medium", "opens-any-app", "Can open any app", "Links like this give apps instructions that we can’t check.")],
+      findings: [finding("medium", "opens-any-app", say("Can open any app"), say("Links like this give apps instructions that we can’t check."))],
     };
   }
   return {
     parts: [["App", scheme]],
-    findings: [finding("info", "opens-app", "We can’t check what the app will do", "Read what it shows before you confirm anything.")],
+    findings: [finding("info", "opens-app", say("We can’t check what the app will do"), say("Read what it shows before you confirm anything."))],
   };
 }
 
 /** Numbers that charge extra, only where the whole range is known to. Many others exist. */
 function costOf(dialed: string): Finding | undefined {
   return /^(?:\+|00)(?:979|1900\d{7}$|449|3480[367]|3389|49900|61190|3190[069])/.test(dialed)
-    ? finding("medium", "costly-number", "This number can charge you extra", "Numbers that start like this add a fee to your phone bill.")
+    ? finding("medium", "costly-number", say("This number can charge you extra"), say("Numbers that start like this add a fee to your phone bill."))
     : undefined;
 }
 

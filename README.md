@@ -2,13 +2,13 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. For other codes, such as Wi-Fi or payments, it explains what they would do and their risks. A short guide helps people who already opened a scam link. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. For other codes, such as Wi-Fi or payments, it explains what they would do and their risks. A short guide helps people who already opened a scam link. The page speaks English and Spanish: it follows the browser, and a button switches. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
 Live site: https://qreader.vpalonsky.workers.dev/
 
 ## Privacy
 
-**On your device:** QR codes and photos never leave it. There are no cookies, ads or tracking. The page also tells the browser to block contact with any other site (see `allowed` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
+**On your device:** QR codes and photos never leave it. There are no cookies, ads or tracking. If someone picks a language, the browser remembers that choice on the device. The page also tells the browser to block contact with any other site (see `allowed` in `vite.config.ts`), and `e2e/privacy.spec.ts` tests these promises.
 
 **With online checks,** the link goes to QReader's server, which visits it and doesn't store or log it. URLhaus gets the full link, Google Safe Browsing gets only the first 4 bytes of each fingerprint, and the registry of the site's name gets that name. Links that seem to carry a personal code are checked only after asking, and links that already look dangerous aren't visited. `e2e/online.spec.ts` tests this.
 
@@ -56,10 +56,14 @@ Phones only allow the camera on secure (HTTPS) sites, so use the live site to te
 | Folder | Contents |
 |---|---|
 | `src/web/` | The page (Svelte) |
-| `src/engine/` | The safety checks: plain logic, no network or page access. `online.ts` turns the server's answers into a verdict |
+| `src/engine/` | The safety checks: plain logic, no network or page access. `online.ts` turns the server's answers into a verdict. `es.ts` has every text in English and Spanish |
 | `src/worker/` | The server for online checks (Cloudflare Workers). Not published yet |
 | `e2e/` | Browser tests. `sandbox/` tests the remote browser with a real Chrome |
 | `docs/` | Plans, design and ideas |
+
+## Change a text
+
+Write the English text in the code as `say("Open link")`, and add its Spanish translation to `src/engine/es.ts`. `npm run check` fails if a translation is missing, and `npm test` fails if one is unused or a component shows text without translating it.
 
 ## Publishing
 

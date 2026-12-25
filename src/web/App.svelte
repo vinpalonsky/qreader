@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { language, say } from "../engine/language";
   import { parseInput } from "../engine/parse";
   import type { ParsedInput } from "../engine/types";
   import Choose from "./Choose.svelte";
+  import "./language.svelte";
   import Start from "./Start.svelte";
   import Verdict from "./Verdict.svelte";
 
@@ -9,6 +11,10 @@
   let choices = $state.raw<string[]>([]);
   let logs = $state<string[]>([]);
   let hasReturned = $state(false);
+
+  $effect(() => {
+    document.documentElement.lang = language();
+  });
 
   function log(message: string, detail?: string) {
     logs.push(`[${new Date().toLocaleTimeString()}] ${message}${detail ? ` - ${detail}` : ""}`);
@@ -39,6 +45,10 @@
 </script>
 
 <svelte:window onpopstate={showStart} />
+
+<svelte:head>
+  <title>{say("QReader: check a QR code or link before you open it")}</title>
+</svelte:head>
 
 {#if checked}
   {#key checked}

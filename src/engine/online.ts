@@ -1,5 +1,6 @@
 import { siteOf } from "./address";
 import { checkAddress, isRiskyFile, worstFirst } from "./checks";
+import { language, say, type PlainText } from "./language";
 import { brandInTitle } from "./lookalike";
 import type { Finding } from "./types";
 import { decideVerdict, type Check, type Verdict } from "./verdict";
@@ -92,28 +93,35 @@ function withSight(findings: Finding[], { asksFor, certificate, file, finalUrl, 
     const imitates = has("imitates-brand") || has("misspells-brand");
     const severity = imitates ? "strong" : has("site-age", "medium") ? "medium" : "info";
     const why = imitates
-      ? "The address imitates a known brand, so this is probably a trap."
+      ? say("The address imitates a known brand, so this is probably a trap.")
       : severity === "medium"
-        ? "Be careful: the site is very new."
-        : `Normal for many sites. Type it only if you expected ${host.site}.`;
+        ? say("Be careful: the site is very new.")
+        : undefined;
+    const { site } = host;
     const brand = imitates ? undefined : brandInTitle(title, host);
     if (brand) {
-      const wants = asksFor.map((kind) => (kind === "card" ? "card details" : "a password")).join(" and ");
-      add("medium", "borrows-name", `Uses the name ${brand.name}`, `The page asks for ${wants}, but as far as we know ${host.site} isn’t ${brand.name}’s site. Don’t type anything there.`);
+      const { name } = brand;
+      const [first, second] = asksFor.map((kind) => (kind === "card" ? say("card details") : say("a password")));
+      const wants = second ? say("{first} and {second}", { first: first!, second }) : first!;
+      add("medium", "borrows-name", say("Uses the name {name}", { name }), say("The page asks for {wants}, but as far as we know {site} isn’t {name}’s site. Don’t type anything there.", { wants, site, name }));
     } else {
-      if (asksFor.includes("password")) add(severity, "asks-password", "Asks for a password", why);
-      if (asksFor.includes("card")) add(severity, "asks-card", "Asks for card details", why);
+      if (asksFor.includes("password")) {
+        add(severity, "asks-password", say("Asks for a password"), why ?? say("Normal for many sites. Type it only if you expected {site}.", { site }));
+      }
+      if (asksFor.includes("card")) {
+        add(severity, "asks-card", say("Asks for card details"), why ?? say("Normal for many sites. Type them only if you expected {site}.", { site }));
+      }
     }
   }
   if (file && isRiskyFile(`.${file}`)) {
-    add("medium", "risky-file", "Downloads an app or program", `It tried to save a .${file} file, which could harm your device. Install apps only from the official store.`);
+    add("medium", "risky-file", say("Downloads an app or program"), say("It tried to save a .{file} file, which could harm your device. Install apps only from the official store.", { file }));
   } else if (file) {
-    add("weak", "starts-download", "Starts a download", file === "unknown" ? "It tried to save a file as soon as it opened." : `It tried to save a .${file} file as soon as it opened.`);
+    add("weak", "starts-download", say("Starts a download"), file === "unknown" ? say("It tried to save a file as soon as it opened.") : say("It tried to save a .{file} file as soon as it opened.", { file }));
   }
   if (certificate === "invalid") {
-    add("medium", "bad-certificate", "Can’t prove its identity", "Its security certificate isn’t valid, so someone could be pretending to be this site.");
+    add("medium", "bad-certificate", say("Can’t prove its identity"), say("Its security certificate isn’t valid, so someone could be pretending to be this site."));
   }
-  if (refused === "not-public") seen.push(LEADS_INSIDE);
+  if (refused === "not-public") seen.push(leadsInside());
   return merge(certificate === "invalid" ? findings.filter(({ id }) => id !== "unreachable") : findings, seen);
 }
 
@@ -154,12 +162,12 @@ function worstOf(a: Threats = {}, b: Threats = {}): Threats {
 /** Sites that turn our server away may treat visitors differently, so that isn't a complete check. */
 const sawThePage = ({ ending, status = 0 }: Journey) => ending === "arrived" && (status < 400 || status === 404 || status === 410);
 
-const LEADS_INSIDE: Finding = {
+const leadsInside = (): Finding => ({
   id: "leads-inside",
   severity: "strong",
-  title: "Leads into a private network",
-  detail: "It tries to reach devices on your own network, such as your router. Normal links never do this.",
-};
+  title: say("Leads into a private network"),
+  detail: say("It tries to reach devices on your own network, such as your router. Normal links never do this."),
+});
 
 /** The address findings, updated with where the link really leads. */
 function followed(url: URL, onDevice: Finding[], { ending, refused, status, steps }: Journey): Finding[] {
@@ -168,12 +176,12 @@ function followed(url: URL, onDevice: Finding[], { ending, refused, status, step
 
   if (ending === "refused" && steps.length > 1) {
     if (refused === "not-public") {
-      return [...onDevice, LEADS_INSIDE];
+      return [...onDevice, leadsInside()];
     }
     return merge(onDevice, checkAddress(last));
   }
   if (ending === "unreachable") {
-    return [...onDevice, info("unreachable", "Couldn’t reach the site", "It may be down, no longer exist, or fail to make a secure connection.")];
+    return [...onDevice, info("unreachable", say("Couldn’t reach the site"), say("It may be down, no longer exist, or fail to make a secure connection."))];
   }
   if (ending !== "arrived") return onDevice;
 
@@ -181,8 +189,8 @@ function followed(url: URL, onDevice: Finding[], { ending, refused, status, step
   const settled = steps.length > 1 ? onDevice.filter(({ id }) => id !== "shortener" && id !== "no-https") : onDevice;
   const findings = merge(settled, checkAddress(last));
   const { site } = siteOf(last);
-  if (site !== siteOf(url).site) findings.push(info("leads-elsewhere", "Sends you to another site", `It ends at ${site}.`));
-  if (status === 404 || status === 410) findings.push(info("page-missing", "Page not found", "The site answered, but this page doesn’t exist."));
+  if (site !== siteOf(url).site) findings.push(info("leads-elsewhere", say("Sends you to another site"), say("It ends at {site}.", { site })));
+  if (status === 404 || status === 410) findings.push(info("page-missing", say("Page not found"), say("The site answered, but this page doesn’t exist.")));
   return findings;
 }
 
@@ -195,58 +203,76 @@ function merge(first: Finding[], second: Finding[]): Finding[] {
 function describeAge(registered: string | undefined, now: Date): Finding {
   const base = { id: "site-age", severity: "info" } as const;
   if (!registered) {
-    return { ...base, title: "Site age unknown", detail: "Not every country or service publishes it. This doesn’t count as good or bad." };
+    return { ...base, title: say("Site age unknown"), detail: say("Not every country or service publishes it. This doesn’t count as good or bad.") };
   }
   const days = Math.max(0, Math.floor((now.getTime() - Date.parse(registered)) / DAY));
   if (days < NEW_SITE) {
-    const age = days === 0 ? "today" : `${count(days, "day")} ago`;
-    return { ...base, severity: "medium", title: "Very new site", detail: `It was registered ${age}. Scam sites are often only days old.` };
+    const detail =
+      days === 0
+        ? say("It was registered today. Scam sites are often only days old.")
+        : days === 1
+          ? say("It was registered 1 day ago. Scam sites are often only days old.")
+          : say("It was registered {days} days ago. Scam sites are often only days old.", { days });
+    return { ...base, severity: "medium", title: say("Very new site"), detail };
   }
-  const age = days < 365 ? count(Math.floor(days / 30), "month") : count(Math.floor(days / 365.25) || 1, "year");
-  return { ...base, title: `Site is ${age} old`, detail: "Older sites are less often scams, but they can be hacked." };
+  return { ...base, title: ageInWords(days), detail: say("Older sites are less often scams, but they can be hacked.") };
 }
 
-const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+function ageInWords(days: number): string {
+  if (days < 365) {
+    const months = Math.floor(days / 30);
+    return months === 1 ? say("Site is 1 month old") : say("Site is {months} months old", { months });
+  }
+  const years = Math.floor(days / 365.25) || 1;
+  return years === 1 ? say("Site is 1 year old") : say("Site is {years} years old", { years });
+}
 
-const ADVISORY = { text: "Advisory provided by Google", href: "https://developers.google.com/safe-browsing/v4/advisory" };
+type GoogleLink = { text: PlainText; href: string };
+const ADVISORY: GoogleLink = { text: "Advisory provided by Google", href: "https://developers.google.com/safe-browsing/v4/advisory" };
 const ABOUT = "https://developers.google.com/search/docs/monitor-debug/security/";
 
 /** Google's rules: say "may", explain the threat and give credit. */
-const GOOGLE_SAYS: Record<GoogleThreat, Pick<Finding, "title" | "detail" | "links">> = {
+const GOOGLE_SAYS: Record<GoogleThreat, { title: PlainText; detail: PlainText; about: GoogleLink }> = {
   scam: {
     title: "May be a scam site",
     detail: "It may trick you into sharing passwords or card numbers, or into installing software.",
-    links: [ADVISORY, { text: "About scam sites", href: `${ABOUT}social-engineering` }],
+    about: { text: "About scam sites", href: `${ABOUT}social-engineering` },
   },
   software: {
     title: "May contain harmful software",
     detail: "It may try to install programs that harm your device or steal your information.",
-    links: [ADVISORY, { text: "About harmful software", href: `${ABOUT}malware` }],
+    about: { text: "About harmful software", href: `${ABOUT}malware` },
   },
   app: {
     title: "May offer a harmful app",
     detail: "Its app may harm your phone or steal your information.",
-    links: [ADVISORY, { text: "About harmful apps", href: "https://developers.google.com/android/play-protect/potentially-harmful-applications" }],
+    about: { text: "About harmful apps", href: "https://developers.google.com/android/play-protect/potentially-harmful-applications" },
   },
 };
 
+function warnedByGoogle(kind: GoogleThreat): Finding {
+  const { title, detail, about } = GOOGLE_SAYS[kind];
+  // Google's pages open in English unless asked.
+  const inLanguage = (href: string) => (language() === "en" ? href : `${href}?hl=${language()}`);
+  const links = [ADVISORY, about].map(({ text, href }) => ({ text: say(text), href: inLanguage(href) }));
+  return { id: `google-${kind}`, severity: "strong", isSuspicion: true, title: say(title), detail: say(detail), links };
+}
+
 function listed(threats: Threats | undefined): Finding[] {
-  const findings = (threats?.google ?? []).map(
-    (kind): Finding => ({ id: `google-${kind}`, severity: "strong", isSuspicion: true, ...GOOGLE_SAYS[kind] }),
-  );
+  const findings = (threats?.google ?? []).map(warnedByGoogle);
   if (threats?.urlhaus === "active") {
     findings.push({
       id: "urlhaus",
       severity: "strong",
-      title: "Spreads harmful software",
-      detail: "It’s on URLhaus, a public list of addresses that spread harmful software.",
+      title: say("Spreads harmful software"),
+      detail: say("It’s on URLhaus, a public list of addresses that spread harmful software."),
     });
   } else if (threats?.urlhaus === "past") {
     findings.push({
       id: "urlhaus",
       severity: "medium",
-      title: "Spread harmful software before",
-      detail: "It’s on URLhaus, a public list, but it wasn’t active the last time they looked.",
+      title: say("Spread harmful software before"),
+      detail: say("It’s on URLhaus, a public list, but it wasn’t active the last time they looked."),
     });
   }
   return findings;

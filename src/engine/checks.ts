@@ -1,6 +1,7 @@
 import punycode from "punycode/punycode.js";
 import { siteOf, type SiteInfo } from "./address";
 import { BAIT_WORDS } from "./brands";
+import { say } from "./language";
 import { brandInTitle, findBrand, isBrandSite, type BrandMatch } from "./lookalike";
 import type { Finding, Severity } from "./types";
 
@@ -59,14 +60,14 @@ function notAWebsite(protocol: string): Finding {
     ? {
         id: "runs-code",
         severity: "strong",
-        title: "Runs code instead of opening a website",
-        detail: "Normal links never do this. Opening it could let someone control the page you’re on.",
+        title: say("Runs code instead of opening a website"),
+        detail: say("Normal links never do this. Opening it could let someone control the page you’re on."),
       }
     : {
         id: "not-a-website",
         severity: "medium",
-        title: "Doesn’t lead to a website",
-        detail: "It tries to open something on your own device.",
+        title: say("Doesn’t lead to a website"),
+        detail: say("It tries to open something on your own device."),
       };
 }
 
@@ -88,47 +89,47 @@ function checkWebAddress(url: URL): Finding[] {
     add(
       inDisguise ? "strong" : "medium",
       "hidden-destination",
-      "Hides where it really goes",
-      "Everything before the @ is a decoy.",
+      say("Hides where it really goes"),
+      say("Everything before the @ is a decoy."),
     );
   }
   if (host.isIp) {
-    add("medium", "raw-ip", "Uses numbers instead of a name", "Real companies almost always use a name, not an address like this.");
+    add("medium", "raw-ip", say("Uses numbers instead of a name"), say("Real companies almost always use a name, not an address like this."));
   }
   if (!imitates && mixesAlphabets(url.hostname)) {
-    add("medium", "mixed-letters", "Mixes letters from different alphabets", "Some letters look the same but aren’t. It’s a way to imitate another site.");
+    add("medium", "mixed-letters", say("Mixes letters from different alphabets"), say("Some letters look the same but aren’t. It’s a way to imitate another site."));
   }
   if (hasServerNumber(url.hostname)) {
-    add("medium", "server-address", "Uses a server’s number as its name", "Real companies use their own name. Addresses like this are often temporary.");
+    add("medium", "server-address", say("Uses a server’s number as its name"), say("Real companies use their own name. Addresses like this are often temporary."));
   }
   if (isUnder(ANONYMOUS_HOSTS) && !ANONYMOUS_HOSTS.includes(url.hostname) && url.hostname !== OUR_HOST && !imitates) {
-    add("medium", "anonymous-host", "Free address without a known owner", "Anyone can get one in minutes, and many scams do. Don’t enter passwords or card details.");
+    add("medium", "anonymous-host", say("Free address without a known owner"), say("Anyone can get one in minutes, and many scams do. Don’t enter passwords or card details."));
   }
   const file = decode(url.pathname).match(RISKY_FILE);
   if (file && !isServerProgram(url)) {
-    add("medium", "risky-file", "Downloads an app or program", `It leads to a .${file[1]!.toLowerCase()} file, which could harm your device. Install apps only from the official store.`);
+    add("medium", "risky-file", say("Downloads an app or program"), say("It leads to a .{file} file, which could harm your device. Install apps only from the official store.", { file: file[1]!.toLowerCase() }));
   }
   if (SHORTENERS.has(host.site) && !SAFE_SHORT_HOSTS.has(url.hostname) && url.pathname !== "/") {
-    add("medium", "shortener", "Short link", "It hides where it really goes.");
+    add("medium", "shortener", say("Short link"), say("It hides where it really goes."));
   }
   if (url.protocol === "http:") {
-    add("weak", "no-https", "Connection isn’t protected", "Others on the same network could see or change what you send.");
+    add("weak", "no-https", say("Connection isn’t protected"), say("Others on the same network could see or change what you send."));
   }
   if (url.port) {
-    add("weak", "odd-port", "Unusual address format", `It uses port ${url.port}, which public websites rarely do.`);
+    add("weak", "odd-port", say("Unusual address format"), say("It uses port {port}, which public websites rarely do.", { port: url.port }));
   }
   if (!imitates && host.subdomain.split(".").length >= 4) {
-    add("weak", "many-subdomains", "Very long site name", `The part that counts is at the end: ${host.site}.`);
+    add("weak", "many-subdomains", say("Very long site name"), say("The part that counts is at the end: {site}.", { site: host.site }));
   }
   if (CHEAP_ENDINGS.has(host.ending)) {
-    add("weak", "cheap-ending", `Ends in .${host.ending}`, "Scams use this ending more often than most.");
+    add("weak", "cheap-ending", say("Ends in .{ending}", { ending: host.ending }), say("Scams use this ending more often than most."));
   }
-  const officialWords = new Set(`${host.subdomain}.${host.name}`.split(/[.-]/).filter((word) => BAIT_WORDS.includes(word)));
-  if (!imitates && officialWords.size >= 2) {
-    add("weak", "official-words", "Tries to sound official", `Words like “${[...officialWords].slice(0, 2).join("” and “")}” prove nothing. Anyone can put them in an address.`);
+  const [first, second] = new Set(`${host.subdomain}.${host.name}`.split(/[.-]/).filter((word) => BAIT_WORDS.includes(word)));
+  if (!imitates && first && second) {
+    add("weak", "official-words", say("Tries to sound official"), say("Words like “{first}” and “{second}” prove nothing. Anyone can put them in an address.", { first, second }));
   }
   if (url.hostname !== OUR_HOST && (imitates || !isUnder(ANONYMOUS_HOSTS)) && (host.isShared || isUnder(ANYONE_CAN_PUBLISH))) {
-    add("info", "anyone-can-publish", "Anyone can publish here", "The address doesn’t tell you who made this page. Don’t enter passwords or card details.");
+    add("info", "anyone-can-publish", say("Anyone can publish here"), say("The address doesn’t tell you who made this page. Don’t enter passwords or card details."));
   }
   return findings;
 }
@@ -156,38 +157,38 @@ function describeBrand({ brand, how }: BrandMatch, { site, isShared }: SiteInfo)
       return {
         id: "imitates-brand",
         severity: "strong",
-        title: `Pretends to be ${name}`,
-        detail: `The name uses lookalike letters. It isn’t ${name}’s site.`,
+        title: say("Pretends to be {name}", { name }),
+        detail: say("The name uses lookalike letters. It isn’t {name}’s site.", { name }),
       };
     case "wrong-place":
       return {
         id: "imitates-brand",
         severity: "strong",
-        title: `Pretends to be ${name}`,
-        detail: `The name is there, but it isn’t ${name}’s site.`,
+        title: say("Pretends to be {name}", { name }),
+        detail: say("The name is there, but it isn’t {name}’s site.", { name }),
       };
     case "misspelled":
       return {
         id: "misspells-brand",
         severity: "medium",
-        title: `Looks like a misspelled ${name}`,
-        detail: `If you expected ${name}, this isn’t it.`,
+        title: say("Looks like a misspelled {name}", { name }),
+        detail: say("If you expected {name}, this isn’t it.", { name }),
       };
     case "unusual-ending":
       return {
         id: "brand-unusual-ending",
         severity: "medium",
-        title: `Unusual address for ${name}`,
-        detail: `We don’t know ${site} as a ${name} site.`,
+        title: say("Unusual address for {name}", { name }),
+        detail: say("We don’t know {site} as a {name} site.", { site, name }),
       };
     case "mentioned":
       return {
         id: "mentions-brand",
         severity: isShared ? "medium" : "weak",
-        title: `Mentions ${name}`,
+        title: say("Mentions {name}", { name }),
         detail: isShared
-          ? `It isn’t ${name}’s site. Anyone can get an address like this.`
-          : `The name is there, but as far as we know this isn’t ${name}’s site.`,
+          ? say("It isn’t {name}’s site. Anyone can get an address like this.", { name })
+          : say("The name is there, but as far as we know this isn’t {name}’s site.", { name }),
       };
   }
 }

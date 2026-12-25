@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { say, type PlainText } from "../engine/language";
   import { carriesPersonalCode, judge, type OnlineAnswers } from "../engine/online";
   import { describeOther } from "../engine/other";
   import type { ParsedInput, Severity } from "../engine/types";
@@ -22,8 +23,7 @@
   /** Never changes: each check gets a new copy of this screen. */
   // svelte-ignore state_referenced_locally
   const link = input.kind === "link" ? input.url : undefined;
-  // svelte-ignore state_referenced_locally
-  const other = input.kind === "other" ? describeOther(input) : undefined;
+  let other = $derived(input.kind === "other" ? describeOther(input) : undefined);
   const isWebsite = /^https?:$/.test(link?.protocol ?? "");
   const isAlreadyDangerous = link ? judge(link).level === "dangerous" : false;
   // Visiting a dangerous link can't improve the verdict, and tells scammers that someone got it.
@@ -38,9 +38,11 @@
   let destination = $derived(answers.journey?.ending === "arrived" ? new URL(answers.journey.steps.at(-1)!) : undefined);
   let warnings = $derived(verdict?.findings.filter(({ severity }) => severity !== "info") ?? []);
   let facts = $derived(verdict?.findings.filter(({ severity }) => severity === "info") ?? []);
-  let cleanLists = $derived(
-    [answers.threats?.google?.length === 0 && "Google Safe Browsing", answers.threats?.urlhaus === "clear" && "URLhaus"].filter(Boolean),
-  );
+  let cleanLists = $derived.by(() => {
+    const google = answers.threats?.google?.length === 0 && "Google Safe Browsing";
+    const urlhaus = answers.threats?.urlhaus === "clear" && "URLhaus";
+    return google && urlhaus ? say("{first} and {second}", { first: google, second: urlhaus }) : google || urlhaus;
+  });
   // The green sign needs a complete check. Until then, a clean address only gets an information sign.
   let kind: SignKind = $derived(
     other?.level ?? (!verdict || (verdict.level === "clear" && verdict.notRun.length) ? "info" : verdict.level),
@@ -80,7 +82,7 @@
     info: "info",
   };
 
-  const NOT_RUN: Record<Check, { title: string; detail: string }> = {
+  const NOT_RUN: Record<Check, { title: PlainText; detail: PlainText }> = {
     website: {
       title: "Website not checked",
       detail:
@@ -93,16 +95,15 @@
     urlhaus: { title: "URLhaus threat list not checked", detail: "It didn’t answer this time." },
   };
 
-  const ADVICE = {
+  const ADVICE: Record<"dangerous" | "suspicious", PlainText> = {
     dangerous: "Don’t use this code.",
     suspicious: "Continue only if you trust who made this code.",
-    info: "",
   };
 
   function introduce(label: string): string {
-    if (label === "Broken link") return "Part of the address is missing, so it can’t be checked.";
-    if (!other?.action) return "This isn’t a web link, so we can’t check it. Here’s what it says.";
-    return `${other.action} ${ADVICE[other.level]}`;
+    if (label === "Broken link") return say("Part of the address is missing, so it can’t be checked.");
+    if (!other?.action) return say("This isn’t a web link, so we can’t check it. Here’s what it says.");
+    return other.level === "info" ? other.action : `${other.action} ${say(ADVICE[other.level])}`;
   }
 
   let heading: HTMLHeadingElement;
@@ -142,10 +143,10 @@
     <div class="board__inner answer">
       <Sign {kind} size={96} />
       <div>
-        <h1 bind:this={heading} tabindex="-1">{verdict ? verdict.headline : input.kind === "other" ? input.label : ""}</h1>
+        <h1 bind:this={heading} tabindex="-1">{verdict ? verdict.headline : input.kind === "other" ? say(input.label) : ""}</h1>
         <p>
           {#if verdict}
-            {online === "checking" ? "Checking the website…" : verdict.advice}
+            {online === "checking" ? say("Checking the website…") : verdict.advice}
           {:else if input.kind === "other"}
             {introduce(input.label)}
           {/if}
@@ -181,7 +182,7 @@
 
       {#if other?.links.length}
         <section class="inside">
-          <h2>{other.links.length > 1 ? "Check the links inside" : "Check the link inside"}</h2>
+          <h2>{other.links.length > 1 ? say("Check the links inside") : say("Check the link inside")}</h2>
           <ul class="choices">
             {#each other.links as address (address)}
               <li><button type="button" translate="no" onclick={() => oncheck(address)}>{address}</button></li>
@@ -192,19 +193,16 @@
 
       {#if other?.parts.length}
         <details class="more">
-          <summary>Original text</summary>
+          <summary>{say("Original text")}</summary>
           {@render original()}
         </details>
       {/if}
 
       {#if online === "ask-first"}
         <section class="once">
-          <h2>This link may work only once</h2>
-          <p>
-            It seems to carry a personal code, such as for a password reset. Checking the website opens the link, which could use
-            it up.
-          </p>
-          <button type="button" class="button button--quiet" onclick={checkOnline}>Check the website anyway</button>
+          <h2>{say("This link may work only once")}</h2>
+          <p>{say("It seems to carry a personal code, such as for a password reset. Checking the website opens the link, which could use it up.")}</p>
+          <button type="button" class="button button--quiet" onclick={checkOnline}>{say("Check the website anyway")}</button>
         </section>
       {/if}
 
@@ -213,10 +211,10 @@
           {#each warnings as { id, severity, title, detail, links } (id)}
             {@render row(SIGN_FOR[severity], title, detail, links)}
           {:else}
-            {@render row("clear", "Address looks normal", "No imitated brand or hidden destination found.")}
+            {@render row("clear", say("Address looks normal"), say("No imitated brand or hidden destination found."))}
           {/each}
-          {#if cleanLists.length}
-            {@render row("clear", "Not on the threat lists we asked", `${cleanLists.join(" and ")}.`)}
+          {#if cleanLists}
+            {@render row("clear", say("Not on the threat lists we asked"), `${cleanLists}.`)}
           {/if}
           {#each facts as { id, title, detail } (id)}
             {@render row("info", title, detail)}
@@ -224,15 +222,15 @@
           {#if online === "checking"}
             <li class="waiting">
               <Sign kind="info" size={26} />
-              <div><strong>Checking the website…</strong> <span>Where it leads, its age and threat lists.</span></div>
+              <div><strong>{say("Checking the website…")}</strong> <span>{say("Where it leads, its age and threat lists.")}</span></div>
             </li>
           {:else}
             {#each verdict.notRun as check (check)}
-              {@render row("info", NOT_RUN[check].title, NOT_RUN[check].detail)}
+              {@render row("info", say(NOT_RUN[check].title), say(NOT_RUN[check].detail))}
             {/each}
           {/if}
         </ul>
-        <p class="visually-hidden" role="status">{online === "done" && !isLooking ? `Check finished: ${verdict.headline}` : ""}</p>
+        <p class="visually-hidden" role="status">{online === "done" && !isLooking ? say("Check finished: {verdict}", { verdict: verdict.headline }) : ""}</p>
       {/if}
 
       {#if canLook}
@@ -241,11 +239,11 @@
 
       <div class="actions">
         {#if canOpen && input.kind === "link"}
-          <a class="button" href={input.url.href} target="_blank" rel="noopener noreferrer">Open link</a>
+          <a class="button" href={input.url.href} target="_blank" rel="noopener noreferrer">{say("Open link")}</a>
         {/if}
-        <button type="button" class={["button", { "button--quiet": canOpen }]} onclick={onagain}>Check another</button>
+        <button type="button" class={["button", { "button--quiet": canOpen }]} onclick={onagain}>{say("Check another")}</button>
         {#if kind === "dangerous" || kind === "suspicious"}
-          <Guide label={link ? "I already opened it" : "I already used it"} likely={likelySituation(input)} />
+          <Guide label={link ? say("I already opened it") : say("I already used it")} likely={likelySituation(input)} />
         {/if}
       </div>
     </div>

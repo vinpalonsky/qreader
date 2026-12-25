@@ -184,11 +184,35 @@ h1:focus {
 }
 
 /* Start */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.language {
+  min-height: 44px;
+  margin-right: -10px; /* Its text lines up with the edge, and the touch area reaches past it. */
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 20px;
   font-size: 1.2rem;
   font-weight: 800;
   line-height: 1;
@@ -658,6 +682,14 @@ body:has(.guide[open]) {
 
 .choices button:hover {
   border-color: var(--action);
+}
+
+/* On the narrowest phones, "Sospechoso" needs the room. */
+@media (max-width: 359px) {
+  .answer .sign {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 @media (min-width: 860px) {
