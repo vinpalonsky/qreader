@@ -39,13 +39,25 @@ Status: `todo`, `doing`, `done`
 | 4 | Sandbox preview: a remote browser opens the link and flags password or card forms | Owner | Hard | High | done |
 | 22 | Security headers that block unapproved scripts and stop other sites from embedding the page | Claude | Easy | Medium | done |
 
+## Chosen: wave 3, more help for more people (2026-12-25)
+
+Built in this order. The second language comes after the ideas that add most text.
+
+| # | Idea | Origin | Difficulty | Impact | Status |
+|---|---|---|---|---|---|
+| 11 | Explain codes that aren’t links (Wi-Fi, message, call, payment, contact and more): what each would do, what’s inside and its risks | Claude | Medium | High | done, not published |
+| 15 | "I already opened it" guide: steps after a typed password, card details or a download | Claude | Easy | Medium | todo |
+| 24 | Accuracy test set of known scam and normal links | Claude | Medium | High | todo |
+| 18 | Second language | Claude | Medium | Medium | todo |
+| 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | todo |
+| 26 | Docs cleanup: accurate README, license, remove the finished checklist | Claude | Easy | Low | todo |
+
 ## Future improvements (not chosen yet)
 
 ### Scanner
 
 | # | Idea | Difficulty | Impact | Notes |
 |---|---|---|---|---|
-| 11 | Understand non-link QR codes: Wi-Fi, SMS, call, payment, contact | Medium | High | Explain what each would do and its risks |
 | 12 | Simpler camera: one tap, rear camera, flashlight where supported | Medium | Medium | |
 
 ### UX and accessibility
@@ -54,19 +66,15 @@ Status: `todo`, `doing`, `done`
 |---|---|---|---|---|
 | 13 | Hide the Debug Log unless `?debug` is in the address | Easy | Medium | |
 | 14 | Safe actions: copy, highlighted real domain, "Open anyway" with a warning | Easy | Medium | Needs 5 |
-| 15 | "I already opened it" guide: steps after a typed password, card details or a download | Easy | Medium | |
 | 16 | Installable app with Android "Share to QReader" | Medium | Medium | |
 | 17 | Local history, stored on the device and erasable | Easy | Low | |
-| 18 | Second language | Medium | Medium | |
 | 19 | Accessibility: announced results, readable colors, icon plus text | Easy | Medium | |
 
 ### Security, code and quality
 
 | # | Idea | Difficulty | Impact | Notes |
 |---|---|---|---|---|
-| 24 | Accuracy test set of known scam and normal links | Medium | High | Needs 2; measures missed threats and false alarms |
 | 25 | Block publishing when tests fail | Easy | Medium | Done together with 23 |
-| 26 | Docs cleanup: accurate README, license, remove the finished checklist | Easy | Low | |
 
 ### Bigger moves
 
@@ -74,7 +82,6 @@ Status: `todo`, `doing`, `done`
 |---|---|---|---|---|
 | 27 | New name that says protection, not just reading | Easy | Medium | Best before 7 |
 | 28 | Telegram bot: forward a link, get a verdict | Medium | Medium | Needs 3 |
-| 29 | Browser extension: right-click any link to check it | Hard | Medium | Needs 3 |
 | 30 | Community reports of scam QR codes | Hard | Medium | Risk: false reports, moderation work |
 
 ## Free service limits (checked 2026-12-22)

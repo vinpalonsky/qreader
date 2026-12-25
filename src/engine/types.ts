@@ -12,7 +12,24 @@ export interface Finding {
   isSuspicion?: boolean;
 }
 
+export type OtherKind =
+  | "Wi-Fi network"
+  | "Phone number"
+  | "Text message"
+  | "Email"
+  | "Location"
+  | "Contact card"
+  | "Calendar event"
+  | "Payment request"
+  | "Login code setup"
+  | "Device link"
+  | "App link"
+  | "Text with several links"
+  | "Plain text"
+  | "Broken link"
+  | "Nothing";
+
 /** What a scanned, pasted or uploaded text turned out to be. */
 export type ParsedInput =
   | { kind: "link"; raw: string; url: URL }
-  | { kind: "other"; raw: string; label: string };
+  | { kind: "other"; raw: string; label: OtherKind };

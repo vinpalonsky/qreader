@@ -41,7 +41,9 @@
 <svelte:window onpopstate={showStart} />
 
 {#if checked}
-  <Verdict input={checked} onagain={again} />
+  {#key checked}
+    <Verdict input={checked} oncheck={choose} onagain={again} />
+  {/key}
 {:else if choices.length}
   <Choose texts={choices} onchoose={choose} onagain={again} />
 {:else}

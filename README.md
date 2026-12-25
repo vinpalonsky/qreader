@@ -2,7 +2,7 @@
 
 A website that checks a QR code or link before you open it.
 
-**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
+**Status:** live. Scan a QR code, paste a link or choose a photo, and get a verdict with reasons, without opening the link. QReader checks its address, where it leads, the site's age and two threat lists. If you ask, a remote browser opens the link and shows you a picture. For other codes, such as Wi-Fi or payments, it explains what they would do and their risks. See the [improvement list](docs/IMPROVEMENTS.md) and the [design](docs/superpowers/specs/2026-12-22-link-safety-checker-design.md).
 
 Live site: https://qreader.vpalonsky.workers.dev/
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { carriesPersonalCode, judge, type OnlineAnswers } from "../engine/online";
+  import { describeOther } from "../engine/other";
   import type { ParsedInput, Severity } from "../engine/types";
   import type { Check } from "../engine/verdict";
   import Address from "./Address.svelte";
@@ -8,11 +9,19 @@
   import Preview from "./Preview.svelte";
   import Sign, { type SignKind } from "./Sign.svelte";
 
-  let { input, onagain }: { input: ParsedInput; onagain(): void } = $props();
+  interface Props {
+    input: ParsedInput;
+    /** Checks a link found inside this code. */
+    oncheck(link: string): void;
+    onagain(): void;
+  }
+  let { input, oncheck, onagain }: Props = $props();
 
   /** Never changes: each check gets a new copy of this screen. */
   // svelte-ignore state_referenced_locally
   const link = input.kind === "link" ? input.url : undefined;
+  // svelte-ignore state_referenced_locally
+  const other = input.kind === "other" ? describeOther(input) : undefined;
   const isWebsite = /^https?:$/.test(link?.protocol ?? "");
   const isAlreadyDangerous = link ? judge(link).level === "dangerous" : false;
   // Visiting a dangerous link can't improve the verdict, and tells scammers that someone got it.
@@ -31,7 +40,9 @@
     [answers.threats?.google?.length === 0 && "Google Safe Browsing", answers.threats?.urlhaus === "clear" && "URLhaus"].filter(Boolean),
   );
   // The green sign needs a complete check. Until then, a clean address only gets an information sign.
-  let kind: SignKind = $derived(!verdict || (verdict.level === "clear" && verdict.notRun.length) ? "info" : verdict.level);
+  let kind: SignKind = $derived(
+    other?.level ?? (!verdict || (verdict.level === "clear" && verdict.notRun.length) ? "info" : verdict.level),
+  );
   let canOpen = $derived(verdict?.level === "clear" && isWebsite && online !== "checking" && !isLooking);
   // There are only a few looks a day, so none for links that are already known to be dangerous.
   let canLook = $derived(online === "done" && (verdict?.level !== "dangerous" || Boolean(answers.sight)));
@@ -80,10 +91,17 @@
     urlhaus: { title: "URLhaus threat list not checked", detail: "It didn’t answer this time." },
   };
 
-  const ABOUT_OTHERS: Record<string, string> = {
-    "Broken link": "Part of the address is missing, so it can’t be checked.",
-    "Text with several links": "Paste one link at a time to check it.",
+  const ADVICE = {
+    dangerous: "Don’t use this code.",
+    suspicious: "Continue only if you trust who made this code.",
+    info: "",
   };
+
+  function introduce(label: string): string {
+    if (label === "Broken link") return "Part of the address is missing, so it can’t be checked.";
+    if (!other?.action) return "This isn’t a web link, so we can’t check it. Here’s what it says.";
+    return `${other.action} ${ADVICE[other.level]}`;
+  }
 
   let heading: HTMLHeadingElement;
   onMount(() => {
@@ -109,6 +127,10 @@
   </li>
 {/snippet}
 
+{#snippet original()}
+  <p id="result" class="address__text address__text--plain" translate="no">{input.raw}</p>
+{/snippet}
+
 <svelte:head>
   <meta name="theme-color" content={BAR_COLOR[kind]} />
 </svelte:head>
@@ -123,7 +145,7 @@
           {#if verdict}
             {online === "checking" ? "Checking the website…" : verdict.advice}
           {:else if input.kind === "other"}
-            {ABOUT_OTHERS[input.label] ?? "This isn’t a web link, so we can’t check it. Here’s what it says."}
+            {introduce(input.label)}
           {/if}
         </p>
       </div>
@@ -134,8 +156,43 @@
     <div class="details__inner">
       {#if input.kind === "link"}
         <Address url={input.url} {destination} />
+      {:else if other?.parts.length}
+        <dl class="parts">
+          {#each other.parts as { name, value } (name)}
+            <div>
+              <dt>{name}</dt>
+              <dd translate="no">{value}</dd>
+            </div>
+          {/each}
+        </dl>
       {:else}
-        <p id="result" class="address__text address__text--plain" translate="no">{input.raw}</p>
+        {@render original()}
+      {/if}
+
+      {#if other?.findings.length}
+        <ul id="findings" class="findings">
+          {#each other.findings as { id, severity, title, detail } (id)}
+            {@render row(SIGN_FOR[severity], title, detail)}
+          {/each}
+        </ul>
+      {/if}
+
+      {#if other?.links.length}
+        <section class="inside">
+          <h2>{other.links.length > 1 ? "Check the links inside" : "Check the link inside"}</h2>
+          <ul class="choices">
+            {#each other.links as address (address)}
+              <li><button type="button" translate="no" onclick={() => oncheck(address)}>{address}</button></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#if other?.parts.length}
+        <details class="more">
+          <summary>Original text</summary>
+          {@render original()}
+        </details>
       {/if}
 
       {#if online === "ask-first"}
