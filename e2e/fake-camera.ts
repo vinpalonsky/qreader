@@ -13,6 +13,8 @@ export interface FakeCameraOptions {
   alwaysFail?: boolean;
   /** How long the camera takes to start, in milliseconds. */
   startDelay?: number;
+  /** The camera has a flashlight, which may refuse to turn on. */
+  flashlight?: "works" | "refuses";
 }
 
 /** Replaces the browser's camera with a drawing of QR codes. Call before opening the page. */
@@ -24,12 +26,14 @@ export async function fakeCamera(page: Page, options: FakeCameraOptions = {}): P
     failures: options.failures ?? [],
     alwaysFail: options.alwaysFail ?? false,
     startDelay: options.startDelay ?? 0,
+    flashlight: options.flashlight,
   };
 
   await page.addInitScript((s) => {
     const requests: MediaStreamConstraints[] = [];
     const tracks: MediaStreamTrack[] = [];
-    Object.assign(window, { fakeCamera: { requests, tracks } });
+    const lights: boolean[] = [];
+    Object.assign(window, { fakeCamera: { requests, tracks, lights } });
 
     const openCamera = async (constraints?: MediaStreamConstraints): Promise<MediaStream> => {
       const failure = s.failures[s.alwaysFail ? Math.min(requests.length, s.failures.length - 1) : requests.length];
@@ -64,6 +68,14 @@ export async function fakeCamera(page: Page, options: FakeCameraOptions = {}): P
       setInterval(draw, 50);
       const stream = canvas.captureStream(20);
       tracks.push(...stream.getTracks());
+      if (s.flashlight) {
+        const [track] = stream.getVideoTracks();
+        track!.getCapabilities = () => ({ torch: true }) as MediaTrackCapabilities;
+        track!.applyConstraints = async (wanted) => {
+          if (s.flashlight === "refuses") throw new DOMException("Simulated flashlight failure", "OverconstrainedError");
+          lights.push((wanted!.advanced![0] as { torch: boolean }).torch);
+        };
+      }
       return stream;
     };
 
@@ -73,11 +85,12 @@ export async function fakeCamera(page: Page, options: FakeCameraOptions = {}): P
   }, settings);
 }
 
-/** What the page asked of the camera, and whether each camera it opened is still on. */
-export function cameraState(page: Page): Promise<{ requests: MediaStreamConstraints[]; tracks: string[] }> {
+/** What the page asked of the camera and its flashlight, and whether each camera it opened is still on. */
+export function cameraState(page: Page): Promise<{ requests: MediaStreamConstraints[]; tracks: string[]; lights: boolean[] }> {
   return page.evaluate(() => {
-    const fake = (window as unknown as { fakeCamera: { requests: MediaStreamConstraints[]; tracks: MediaStreamTrack[] } })
-      .fakeCamera;
-    return { requests: fake.requests, tracks: fake.tracks.map((t) => t.readyState) };
+    const fake = (
+      window as unknown as { fakeCamera: { requests: MediaStreamConstraints[]; tracks: MediaStreamTrack[]; lights: boolean[] } }
+    ).fakeCamera;
+    return { requests: fake.requests, tracks: fake.tracks.map((t) => t.readyState), lights: fake.lights };
   });
 }

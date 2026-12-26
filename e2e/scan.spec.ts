@@ -202,6 +202,50 @@ test("switches camera while scanning", async ({ page }) => {
   expect((await cameraState(page)).requests[1]).toEqual({ video: { deviceId: { exact: "front" } } });
 });
 
+const lightButton = (page: Page) => page.getByRole("button", { name: /flashlight/ });
+
+test("turns the flashlight on and off", async ({ page }) => {
+  await fakeCamera(page, { codes: [], flashlight: "works" });
+  await page.goto("./");
+  await expect(lightButton(page)).toHaveCount(0);
+  await startButton(page).click();
+
+  await page.getByRole("button", { name: "Turn on flashlight" }).click();
+  await expect(page.getByRole("button", { name: "Turn off flashlight" })).toBeFocused();
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${process.env.SHOTS}/flashlight.png` });
+  }
+  await page.getByRole("button", { name: "Turn off flashlight" }).click();
+  await expect(page.getByRole("button", { name: "Turn on flashlight" })).toBeVisible();
+  expect((await cameraState(page)).lights).toEqual([true, false]);
+  expect((await cameraState(page)).tracks).toEqual(["live"]);
+
+  // Turning the camera off also turns its light off, so the next scan starts dark.
+  await lightButton(page).click();
+  await stopButton(page).click();
+  await expect(lightButton(page)).toHaveCount(0);
+  await startButton(page).click();
+  await expect(page.getByRole("button", { name: "Turn on flashlight" })).toBeVisible();
+});
+
+test("offers no flashlight when the camera has none", async ({ page }) => {
+  await fakeCamera(page, { codes: [] });
+  await openAndStart(page);
+  await expect(status(page)).toHaveText("Looking for a QR code…");
+  await expect(lightButton(page)).toHaveCount(0);
+});
+
+test("keeps scanning when the flashlight refuses", async ({ page }) => {
+  await fakeCamera(page, { codes: [], flashlight: "refuses" });
+  await openAndStart(page);
+  await lightButton(page).click();
+  await expect(status(page)).toHaveText("The flashlight didn’t work. Still looking for a QR code…");
+  await expect(lightButton(page)).toHaveCount(0);
+  await expect(stopButton(page)).toBeVisible();
+  expect((await cameraState(page)).tracks).toEqual(["live"]);
+});
+
 test("copies the camera details", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await fakeCamera(page);

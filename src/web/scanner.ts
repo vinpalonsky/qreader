@@ -1,4 +1,4 @@
-import { cameraAttempts, describeError } from "./camera";
+import { cameraAttempts, describeError, hasFlashlight, setFlashlight } from "./camera";
 import { decodeImage } from "./decode";
 
 export type ScannerStatus =
@@ -15,6 +15,8 @@ export interface ScannerEvents {
   onStatus(status: ScannerStatus): void;
   /** Called once with every code in view. The camera is already off by then. */
   onCodes(texts: string[]): void;
+  /** Called when the camera that just started has a flashlight. It goes off with the camera. */
+  onFlashlight(turn: (isOn: boolean) => Promise<void>): void;
   onLog(message: string, detail?: string): void;
 }
 
@@ -83,6 +85,8 @@ export function startScanner(video: HTMLVideoElement, chosenCamera: string, on: 
     }
     if (stopped) return;
     on.onStatus("looking");
+    const [track] = stream.getVideoTracks();
+    if (track && hasFlashlight(track)) on.onFlashlight((isOn) => setFlashlight(track, isOn));
 
     try {
       await look();

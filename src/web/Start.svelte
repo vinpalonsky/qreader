@@ -34,6 +34,9 @@
   let chosenCamera = $state("");
   let canScan = $state(true);
   let scanning = $state(false);
+  /** Only while a camera with a flashlight is on. */
+  let turnFlashlight = $state.raw<(isOn: boolean) => Promise<void>>();
+  let isLit = $state(false);
   let pasted = $state("");
 
   /** Each language is offered in its own words, for people who can't read the current one. */
@@ -74,6 +77,8 @@
     scanner?.stop();
     scanner = undefined;
     scanning = false;
+    turnFlashlight = undefined;
+    isLit = false;
     return ++turn;
   }
 
@@ -91,8 +96,24 @@
         scanning = false;
         onfound(texts);
       },
+      onFlashlight(turn) {
+        turnFlashlight = turn;
+      },
       onLog: log,
     });
+  }
+
+  async function switchFlashlight() {
+    const mine = turn;
+    try {
+      await turnFlashlight!(!isLit);
+      if (mine === turn) isLit = !isLit;
+    } catch (error) {
+      log("Flashlight failed", describeError(error));
+      if (mine !== turn) return;
+      turnFlashlight = undefined;
+      status = "The flashlight didn’t work. Still looking for a QR code…";
+    }
   }
 
   function stop() {
@@ -199,6 +220,11 @@
       <div class="camera">
         {#if scanning}
           <button type="button" class="button button--sign" onclick={stop}>{say("Stop")}</button>
+          {#if turnFlashlight}
+            <button type="button" class="button button--sign" onclick={switchFlashlight}>
+              {isLit ? say("Turn off flashlight") : say("Turn on flashlight")}
+            </button>
+          {/if}
         {/if}
         {#if cameras.length > 1}
           <label for="camera">{say("Camera")}</label>
