@@ -460,8 +460,28 @@ h1:focus {
   gap: 10px;
 }
 
-.address__label {
-  margin-bottom: 4px;
+.address__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+}
+
+.address__row p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Its text lines up with the edge, and the touch area reaches past it. */
+.button--copy {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-inline: -12px;
+  padding: 12px 10px 8px;
+}
+
+.address__row .button--copy {
+  margin-left: auto;
 }
 
 #destination {

@@ -51,21 +51,16 @@ Built in this order. The second language comes after the ideas that add most tex
 | 18 | Second language: Spanish | Claude | Medium | Medium | done, live |
 | 29 | Browser extension: right-click any link to check it | Claude | Hard | Medium | dropped by the owner: the Chrome store charges a $5 fee |
 | 26 | Docs cleanup: accurate README, license, remove the finished checklist | Claude | Easy | Low | done: MIT license |
+| 12 | Simpler camera: flashlight button on phones that allow it. One tap and the rear camera already worked | Claude | Medium | Medium | done, not published |
+| 14 | Copy button for links and texts. The real site was already highlighted. No "Open anyway": it would invite people into scams | Claude | Easy | Medium | done, not published |
 
 ## Future improvements (not chosen yet)
-
-### Scanner
-
-| # | Idea | Difficulty | Impact | Notes |
-|---|---|---|---|---|
-| 12 | Simpler camera: one tap, rear camera, flashlight where supported | Medium | Medium | |
 
 ### UX and accessibility
 
 | # | Idea | Difficulty | Impact | Notes |
 |---|---|---|---|---|
 | 13 | Hide the Debug Log unless `?debug` is in the address | Easy | Medium | |
-| 14 | Safe actions: copy, highlighted real domain, "Open anyway" with a warning | Easy | Medium | Needs 5 |
 | 16 | Installable app with Android "Share to QReader" | Medium | Medium | |
 | 17 | Local history, stored on the device and erasable | Easy | Low | |
 | 19 | Accessibility: announced results, readable colors, icon plus text | Easy | Medium | |

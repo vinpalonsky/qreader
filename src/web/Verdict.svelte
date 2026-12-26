@@ -8,6 +8,7 @@
   import Address from "./Address.svelte";
   import { likelySituation } from "./after";
   import { askServer, lookInside } from "./ask-server";
+  import Copy from "./Copy.svelte";
   import Guide from "./Guide.svelte";
   import Preview from "./Preview.svelte";
   import Sign, { type SignKind } from "./Sign.svelte";
@@ -132,6 +133,9 @@
 
 {#snippet original()}
   <p id="result" class="address__text address__text--plain" translate="no">{input.raw}</p>
+  {#if input.raw.trim()}
+    <Copy text={input.raw} label={say("Copy text")} style="button--text button--copy" />
+  {/if}
 {/snippet}
 
 <svelte:head>

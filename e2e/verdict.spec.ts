@@ -107,6 +107,8 @@ test("works with the keyboard and announces the verdict", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Check another" })).toBeFocused();
 });
 
@@ -129,4 +131,29 @@ test("the phone's status bar matches the sign", async ({ page }) => {
   await expect(bar).toHaveAttribute("content", "#ffc20e");
   await page.getByRole("button", { name: "Check another" }).click();
   await expect(bar).toHaveAttribute("content", "#0a4da6");
+});
+
+test("copies a link without opening it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  // Exactly the address that was checked, even when it was typed another way.
+  await check(page, "  BIT.ly/x ");
+  await page.getByRole("button", { name: "Copy link" }).click({ timeout: 3000 });
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await copied()).toBe("https://bit.ly/x");
+  expect(context.pages()).toHaveLength(1);
+
+  await check(page, "Table 12");
+  await page.getByRole("button", { name: "Copy text" }).click({ timeout: 3000 });
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await copied()).toBe("Table 12");
+});
+
+test("says so when it can't copy", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+  });
+  await check(page, "https://bit.ly/x");
+  await page.getByRole("button", { name: "Copy link" }).click({ timeout: 3000 });
+  await expect(page.getByRole("button", { name: "Couldn’t copy. Select the text instead." })).toBeVisible();
 });

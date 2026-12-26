@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { language, say, type PlainText } from "../engine/language";
+  import Copy from "./Copy.svelte";
   import Guide from "./Guide.svelte";
   import Privacy from "./Privacy.svelte";
   import { describeError, pickRearCamera } from "./camera";
@@ -29,7 +30,6 @@
   };
 
   let status = $state<PlainText>();
-  let copyLabel = $state<PlainText>("Copy details");
   let cameras = $state<{ id: string; name: string }[]>([]);
   let chosenCamera = $state("");
   let canScan = $state(true);
@@ -156,15 +156,6 @@
     else status = problem;
   }
 
-  async function copyLogs() {
-    try {
-      await navigator.clipboard.writeText(logs.join("\n"));
-      copyLabel = "Copied";
-    } catch {
-      copyLabel = "Couldn’t copy. Select the text instead.";
-    }
-  }
-
   onMount(() => {
     void findCameras().then(() => {
       const nothingFocused = document.activeElement === document.body;
@@ -271,7 +262,7 @@
         <summary>{say("Camera trouble?")}</summary>
         <p>{say("These details can help find the cause. They never include your links.")}</p>
         <pre>{logs.join("\n")}</pre>
-        <button type="button" class="button button--quiet" onclick={copyLogs}>{say(copyLabel)}</button>
+        <Copy text={logs.join("\n")} label={say("Copy details")} style="button--quiet" />
       </details>
     </div>
   </div>

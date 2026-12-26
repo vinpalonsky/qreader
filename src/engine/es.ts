@@ -78,6 +78,8 @@ export const ES = {
   "No threats found": "No se encontraron amenazas",
   "We can’t promise it’s safe, so stay alert.": "No podemos prometer que sea seguro, así que mantente alerta.",
   "This goes to": "Lleva a",
+  "Copy link": "Copiar enlace",
+  "Copy text": "Copiar texto",
   "It sends you on to:": "Luego te envía a:",
   "Checking the website…": "Revisando el sitio web…",
   "Where it leads, its age and threat lists.": "Adónde lleva, su antigüedad y las listas de amenazas.",
